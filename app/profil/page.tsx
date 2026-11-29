@@ -6,6 +6,7 @@ import { auth, db } from '@/lib/firebase'
 import { doc, getDoc, updateDoc, setDoc, collection, query, where, getDocs, deleteDoc } from 'firebase/firestore'
 import Link from 'next/link'
 import NavBar from '@/app/components/NavBar'
+import { TARIFS_VESTILIB, CATEGORIES, REMISE_INFO } from '@/lib/tarifs'
 
 interface UserData {
   id: string; prenom: string; nom: string; email: string; telephone: string
@@ -13,7 +14,8 @@ interface UserData {
 interface HostData {
   id: string; prenom: string; nom: string; email: string; ville: string; telephone?: string
   stripePayoutsEnabled: boolean; capaciteMax?: number
-  capaciteMaxMoto?: number; capaciteMaxVelo?: number
+  capaciteMaxMoto?: number; capaciteMaxVelo?: number; capaciteMaxDepot?: number
+  prestations?: string[]
 }
 interface Balance {
   available: number; pending: number
@@ -66,6 +68,7 @@ export default function ProfilPage() {
   const [pwdMsg, setPwdMsg] = useState('')
   const [savingPwd, setSavingPwd] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
+  const [showServices, setShowServices] = useState(false)
 
   const archivesRef = useRef<HTMLDivElement>(null)
 
@@ -260,6 +263,20 @@ export default function ProfilPage() {
 
   const initiales = `${userData.prenom?.[0] ?? ''}${userData.nom?.[0] ?? ''}`.toUpperCase()
   const isHote = !!hostData
+
+  // Services proposes par l'hote (affichage uniquement)
+  const servicesHote = TARIFS_VESTILIB.filter(t => !!hostData?.prestations?.includes(t.id))
+  const groupesServices = CATEGORIES
+    .map(cat => ({ cat, items: servicesHote.filter(t => t.categorie === cat) }))
+    .filter(g => g.items.length > 0)
+  const capaciteConsigne = hostData?.capaciteMax ? `${hostData.capaciteMax} articles max par creneau` : null
+  const capaciteDuService = (id: string): string | null => {
+    if (!hostData) return null
+    if (id === 'parking-moto') return hostData.capaciteMaxMoto ? `${hostData.capaciteMaxMoto} motos max par creneau` : null
+    if (id === 'parking-velo') return hostData.capaciteMaxVelo ? `${hostData.capaciteMaxVelo} velos max par creneau` : null
+    if (id === 'depot-24h' || id === 'depot-7j') return hostData.capaciteMaxDepot ? `${hostData.capaciteMaxDepot} articles max` : null
+    return null
+  }
   const resasActives = mesResas.filter(r => r.status !== 'paid')
   const resasPayees = mesResas.filter(r => r.status === 'paid')
   const resasPayeesVisibles = resasPayees.filter(r => !resasArchivees.has(r.id))
@@ -786,6 +803,43 @@ export default function ProfilPage() {
               <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm divide-y divide-gray-50">
                 <MenuRow icon="📋" label="Mes reservations" sublabel="Voir et gerer les reservations" onClick={() => router.push('/host/dashboard')} />
                 <MenuRow icon="🏦" label="Solde et virements" sublabel="Historique des paiements Stripe" onClick={() => router.push('/host/dashboard')} />
+                <MenuRow icon="🧰" label="Mes services" sublabel={showServices ? 'Masquer la liste des services' : 'Voir les services que vous proposez'} onClick={() => setShowServices(v => !v)} />
+                {showServices && (
+                  <div className="bg-gray-50/70 px-4 py-4 space-y-4">
+                    {groupesServices.length === 0 ? (
+                      <p className="text-xs text-gray-500 text-center py-2">Aucun service enregistre pour le moment.</p>
+                    ) : groupesServices.map(g => (
+                      <div key={g.cat}>
+                        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+                          {g.cat === '4 heures' || g.cat === '8 heures' ? `Consigne ${g.cat}` : g.cat}
+                        </p>
+                        {(g.cat === '4 heures' || g.cat === '8 heures') && capaciteConsigne && (
+                          <p className="text-[11px] text-gray-400 mb-2">{capaciteConsigne}</p>
+                        )}
+                        <div className="bg-white rounded-xl border border-gray-100 divide-y divide-gray-50">
+                          {g.items.map(t => {
+                            const cap = capaciteDuService(t.id)
+                            return (
+                              <div key={t.id} className="flex items-center justify-between px-4 py-2.5">
+                                <div className="min-w-0">
+                                  <p className="text-sm font-medium text-gray-800">{t.label}</p>
+                                  {cap && <p className="text-[11px] text-gray-400">{cap}</p>}
+                                </div>
+                                <p className="text-sm font-bold text-[#272757] flex-shrink-0 ml-3">
+                                  {t.prix} €<span className="text-[10px] font-medium text-gray-400"> / {t.unite}</span>
+                                </p>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        {REMISE_INFO[g.cat] && (
+                          <p className="text-[11px] text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2 mt-2">{REMISE_INFO[g.cat]}</p>
+                        )}
+                      </div>
+                    ))}
+                    <p className="text-[11px] text-gray-400 text-center">Tarifs fixes definis par VESTILIB.</p>
+                  </div>
+                )}
               </div>
             </section>
 
