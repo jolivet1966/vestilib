@@ -370,7 +370,7 @@ authorized:        { label: 'Paiement autorisé', color: 'text-violet-700', bg: 
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 py-5">
+      <div className="max-w-2xl mx-auto px-4 pt-5 pb-28">
 
         {/* ===== RESERVATIONS ===== */}
         {tab === 'reservations' && (
