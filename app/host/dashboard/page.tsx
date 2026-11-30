@@ -111,6 +111,13 @@ export default function HostDashboardPage() {
     if (stored2) setBookingsSupprime(new Set(JSON.parse(stored2)))
   }, [])
 
+  // Ouvre directement l'onglet demande par le lien (ex. /host/dashboard#services), une fois la page chargee
+  useEffect(() => {
+    if (loading) return
+    const h = window.location.hash.replace('#', '')
+    if (h === 'reservations' || h === 'solde' || h === 'services' || h === 'disponibilite') setTab(h)
+  }, [loading])
+
   const archiverBooking = (id: string) => {
     setBookingsArchives(prev => {
       const next = new Set(Array.from(prev)); next.add(id)
@@ -728,7 +735,7 @@ authorized:        { label: 'Paiement autorisé', color: 'text-violet-700', bg: 
             )}
             <button onClick={sauvegarderServices} disabled={saving}
               className="w-full bg-[#272757] text-[#F5C84A] font-bold py-3 rounded-2xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors">
-              {saving ? 'Sauvegarde...' : 'Sauvegarder mes services'}
+              {saving ? 'Modification...' : 'Modifier mes services'}
             </button>
           </div>
         )}
