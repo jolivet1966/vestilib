@@ -787,6 +787,7 @@ export default function ProfilPage() {
                 <MenuRow icon="📋" label="Mes reservations" sublabel="Voir et gerer les reservations" onClick={() => router.push('/host/dashboard#reservations')} />
                 <MenuRow icon="🏦" label="Solde et virements" sublabel="Historique des paiements Stripe" onClick={() => router.push('/host/dashboard#solde')} />
                 <MenuRow icon="🧰" label="Mes services" sublabel="Voir et modifier vos services" onClick={() => router.push('/host/dashboard#services')} />
+                <MenuRow icon="📅" label="Disponibilite" sublabel="Gerer vos jours et creneaux disponibles" onClick={() => router.push('/host/dashboard#disponibilite')} />
               </div>
             </section>
 
