@@ -285,6 +285,9 @@ function HomeContent() {
             { icon: '🎒', titre: 'Tout type d\'affaires', desc: 'Casque, sac, vélo, équipement sportif' },
             { icon: '⚡', titre: 'Ultra rapide', desc: 'Réservation confirmée en 30 secondes' },
             { icon: '🤝', titre: 'Nouvelle clientèle pour les commerçants', desc: 'Attirez de nouveaux visiteurs dans votre commerce' },
+            { icon: '💶', titre: 'Un revenu d\'appoint pour les particuliers', desc: 'Mettez un coin de votre domicile à disposition et gagnez de l\'argent' },
+            { icon: '🏘️', titre: 'Créez du lien près de chez vous', desc: 'Rendez service aux voyageurs et rencontrez de nouvelles personnes' },
+            { icon: '🕒', titre: 'Vous restez maître', desc: 'Vous choisissez vos horaires, vos services et votre capacité' },
           ].map((a, i) => (
             <div key={i} className="flex items-center gap-4 bg-white border border-gray-100 rounded-2xl px-4 py-3.5 shadow-sm">
               <div className="w-10 h-10 bg-[#272757] rounded-xl flex items-center justify-center flex-shrink-0 text-lg">
