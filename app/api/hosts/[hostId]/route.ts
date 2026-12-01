@@ -14,7 +14,10 @@ export async function GET(
       return NextResponse.json({ error: 'Hôte introuvable' }, { status: 404 })
     }
 
-    const data = doc.data()!
+    const data: Record<string, any> = { ...doc.data()! }
+    // Coordonnées privées : jamais exposées publiquement (visibles seulement après réservation)
+    delete data.email
+    delete data.telephone
     return NextResponse.json({
       host: {
         id: doc.id,
