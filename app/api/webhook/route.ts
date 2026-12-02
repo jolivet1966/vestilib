@@ -198,29 +198,34 @@ export async function POST(req: NextRequest) {
       case 'payment_intent.payment_failed': {
         const pi = event.data.object as Stripe.PaymentIntent
 
-        let snap = await adminDb
+        // La reservation est retrouvee par son numero exact (jamais "la premiere de l'hote")
+        let bookingSnap: any = null
+
+        const snap = await adminDb
           .collection('bookings')
           .where('stripePaymentIntentId', '==', pi.id)
           .limit(1)
           .get()
 
-        if (snap.empty && pi.metadata?.hostId) {
-          snap = await adminDb
-            .collection('bookings')
-            .where('hostId', '==', pi.metadata.hostId)
-            .where('status', '==', 'pending')
-            .limit(1)
-            .get()
+        if (!snap.empty) {
+          bookingSnap = snap.docs[0]
+        } else if (pi.metadata?.bookingId) {
+          const byId = await adminDb.collection('bookings').doc(pi.metadata.bookingId).get()
+          if (byId.exists) bookingSnap = byId
         }
 
-        if (!snap.empty) {
-          await snap.docs[0].ref.update({
+        if (!bookingSnap) {
+          console.warn(`[webhook] Paiement echoue sans reservation identifiable : ${pi.id}`)
+        } else if (bookingSnap.data().status === 'paid' || bookingSnap.data().status === 'authorized') {
+          console.log(`[webhook] Paiement echoue ignore, reservation deja ${bookingSnap.data().status} : ${bookingSnap.id}`)
+        } else {
+          await bookingSnap.ref.update({
             status:                'failed',
             failedAt:              new Date(),
             stripePaymentIntentId: pi.id,
             failureMessage:        pi.last_payment_error?.message ?? null,
           })
-          console.log(`[webhook] Paiement echoue : booking ${snap.docs[0].id}`)
+          console.log(`[webhook] Paiement echoue : booking ${bookingSnap.id}`)
         }
         break
       }

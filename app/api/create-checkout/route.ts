@@ -55,6 +55,9 @@ const { hostId, description, customerEmail, date, creneau, prestations } = body
       )
     }
 
+    // Numéro de réservation réservé AVANT le paiement, pour que Stripe le connaisse
+    const bookingRef = adminDb.collection('bookings').doc()
+
     // 2. Créer la session Checkout Stripe avec split 70/30
     const { sessionId, url } = await createCheckoutSession({
       hostStripeAccountId: host.stripeAccountId,
@@ -63,13 +66,14 @@ const { hostId, description, customerEmail, date, creneau, prestations } = body
       customerEmail,
       metadata: {
         hostId,
+        bookingId: bookingRef.id,
         hostEmail: hostPrivate.email,
         amountEuros: amountEuros.toString(),
       },
     })
 
     // 3. Créer une réservation "pending" dans Firestore
-    const bookingRef = await adminDb.collection('bookings').add({
+    await bookingRef.set({
       hostId,
       stripeCheckoutSessionId: sessionId,
       totalAmount:    amountEuros,
