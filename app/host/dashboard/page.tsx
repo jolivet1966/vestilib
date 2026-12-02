@@ -170,8 +170,10 @@ export default function HostDashboardPage() {
         const { updateDoc, doc: docRef } = await import('firebase/firestore')
         const nonVues = bookSnap.docs.filter(d => d.data().vuHote === false)
         await Promise.all(nonVues.map(d => updateDoc(docRef(firedb, 'bookings', d.id), { vuHote: true })))
-        const msgSnap = await gd(q(col(firedb, 'messages'), w('hostId', '==', hostDoc.id), w('lu', '==', false)))
-        await Promise.all(msgSnap.docs.map(d => updateDoc(docRef(firedb, 'messages', d.id), { lu: true })))
+        try {
+          const msgSnap = await gd(q(col(firedb, 'messages'), w('hostId', '==', hostDoc.id), w('lu', '==', false)))
+          await Promise.all(msgSnap.docs.map(d => updateDoc(docRef(firedb, 'messages', d.id), { lu: true })))
+        } catch { /* ancienne collection messages : ne doit pas bloquer le solde */ }
         const idTokenBal = await user.getIdToken()
         const balRes = await fetch(`/api/host-balance?hostId=${hostDoc.id}`, { headers: { 'Authorization': `Bearer ${idTokenBal}` } })
         if (balRes.ok) setBalance(await balRes.json())
