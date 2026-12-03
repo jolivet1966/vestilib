@@ -526,8 +526,8 @@ useEffect(() => {
               </div>
             )}
 
-            {/* Autre créneau */}
-            {!autreCreneauMode ? (
+            {/* Autre créneau : visible seulement après le choix d'une date, sous les créneaux */}
+            {selectedDate && (!autreCreneauMode ? (
               <button onClick={() => setAutreCreneauMode(true)}
                 className="w-full border border-dashed border-[#272757]/30 text-[#272757] font-semibold py-3 rounded-2xl text-sm hover:bg-[#272757]/5 transition-all">
                 + Demander un autre créneau
@@ -617,7 +617,7 @@ useEffect(() => {
                 </div>
                 <p className="text-[10px] text-gray-400 text-center">Votre email est requis à l'étape suivante pour recevoir la réponse</p>
               </div>
-            )}
+            ))}
 
             <div className="flex gap-3">
               <button onClick={() => setEtape(1)}
