@@ -33,6 +33,24 @@ const { hostId, description, customerEmail, date, creneau, prestations } = body
       )
     }
 
+    // Limite de réservation : 7 jours à l'avance maximum (une autorisation de carte n'est valable que 7 jours)
+    // Tolérance d'un jour pour le décalage d'horloge (heure du serveur en UTC)
+    const dateTexte = String(date ?? '')
+    const dateResa = /^\d{4}-\d{2}-\d{2}$/.test(dateTexte) ? new Date(dateTexte + 'T00:00:00Z') : null
+    const debutAujourdhui = new Date(); debutAujourdhui.setUTCHours(0, 0, 0, 0)
+    const joursAvant = dateResa && !isNaN(dateResa.getTime())
+      ? Math.round((dateResa.getTime() - debutAujourdhui.getTime()) / 86400000)
+      : NaN
+    if (isNaN(joursAvant) || joursAvant < -1) {
+      return NextResponse.json({ error: 'Date de réservation invalide.' }, { status: 400 })
+    }
+    if (joursAvant > 8) {
+      return NextResponse.json(
+        { error: 'Vous pouvez réserver au maximum 7 jours avant la date souhaitée.' },
+        { status: 400 }
+      )
+    }
+
     // 1. Récupérer l'hôte depuis Firestore
     const hostDoc = await adminDb.collection('hosts').doc(hostId).get()
     if (!hostDoc.exists) {

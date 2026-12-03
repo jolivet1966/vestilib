@@ -24,6 +24,24 @@ export async function POST(req: NextRequest) {
     if (!hostId || !customerEmail || !date || !creneau || !prestations || !Array.isArray(prestations) || prestations.length === 0) {
       return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 })
     }
+
+    // Limite de réservation : 7 jours à l'avance maximum (une autorisation de carte n'est valable que 7 jours)
+    // Tolérance d'un jour pour le décalage d'horloge (heure du serveur en UTC)
+    const dateTexte = String(date ?? '')
+    const dateResa = /^\d{4}-\d{2}-\d{2}$/.test(dateTexte) ? new Date(dateTexte + 'T00:00:00Z') : null
+    const debutAujourdhui = new Date(); debutAujourdhui.setUTCHours(0, 0, 0, 0)
+    const joursAvant = dateResa && !isNaN(dateResa.getTime())
+      ? Math.round((dateResa.getTime() - debutAujourdhui.getTime()) / 86400000)
+      : NaN
+    if (isNaN(joursAvant) || joursAvant < -1) {
+      return NextResponse.json({ error: 'Date de réservation invalide.' }, { status: 400 })
+    }
+    if (joursAvant > 8) {
+      return NextResponse.json(
+        { error: 'Vous pouvez réserver au maximum 7 jours avant la date souhaitée.' },
+        { status: 400 }
+      )
+    }
     const { total: totalAmount, hostEarns } = calculerTotalSecurise(prestations)
 
     // Recuperer les infos hote
