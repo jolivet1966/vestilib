@@ -292,7 +292,7 @@ useEffect(() => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-10">
+    <div className="min-h-screen bg-gray-50 pb-28 md:pb-10">
 
       <div className="hidden md:block h-16" />
 
