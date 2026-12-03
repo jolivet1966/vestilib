@@ -28,12 +28,14 @@ const JOURS_LABELS: Record<string,string> = { lundi:'Lun', mardi:'Mar', mercredi
 const JOURS_FULL: Record<string,string> = { lundi:'Lundi', mardi:'Mardi', mercredi:'Mercredi', jeudi:'Jeudi', vendredi:'Vendredi', samedi:'Samedi', dimanche:'Dimanche' }
 const CONSIGNE_IDS = ['4h-casque','4h-blouson','4h-sac','8h-casque','8h-blouson','8h-sac']
 const DEPOT_IDS    = ['depot-24h','depot-7j']
+// Autorisation de carte valable 7 jours chez Stripe : on limite la reservation a 7 jours a l'avance
+const JOURS_MAX_RESERVATION = 7
 
 function getProchainsDates(horaires: Record<string, JourHoraire>, datesFermeture: string[]) {
   const dates: { date: string; label: string; jour: string }[] = []
   const today = new Date()
   const joursSemaine = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi']
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i <= JOURS_MAX_RESERVATION; i++) {
     const d = new Date(today); d.setDate(today.getDate() + i)
     const jour = joursSemaine[d.getDay()]
     const dateStr = d.toISOString().split('T')[0]
@@ -485,6 +487,7 @@ useEffect(() => {
                   </button>
                 ))}
               </div>
+              <p className="text-xs text-gray-400 mt-3">Vous pouvez réserver au maximum {JOURS_MAX_RESERVATION} jours avant la date souhaitée.</p>
             </div>
 
             {selectedDate && creneaux.length > 0 && (
