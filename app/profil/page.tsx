@@ -36,13 +36,14 @@ interface ResaWithHost {
 
 export default function ProfilPage() {
   const router = useRouter()
-  const [menu, setMenu] = useState<'utilisateur' | 'hote'>('utilisateur')
+  const [menu, setMenu] = useState<'utilisateur' | 'client' | 'hote'>('utilisateur')
   const [userData, setUserData] = useState<UserData | null>(null)
   const [hostData, setHostData] = useState<HostData | null>(null)
   const [hostId, setHostId] = useState<string | null>(null)
   const [balance, setBalance] = useState<Balance | null>(null)
   const [totalGagne, setTotalGagne] = useState(0)
   const [mesResas, setMesResas] = useState<ResaWithHost[]>([])
+  const [resasHote, setResasHote] = useState<ResaWithHost[]>([])
   const [resasArchivees, setResasArchivees] = useState<Set<string>>(new Set())
   const [showArchivees, setShowArchivees] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -146,6 +147,12 @@ export default function ProfilPage() {
             .filter(d => d.data().status === 'paid')
             .reduce((s, d) => s + (d.data().hostEarns ?? 0), 0)
           setTotalGagne(total)
+          setResasHote(
+            bookSnap.docs
+              .map(d => ({ id: d.id, ...d.data() } as ResaWithHost))
+              .filter(r => ['awaiting_approval', 'accepted', 'authorized', 'paid'].includes(r.status))
+              .sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0))
+          )
           const idTokenBal = await firebaseUser.getIdToken()
           const balRes = await fetch(`/api/host-balance?hostId=${hostDocId}`, { headers: { 'Authorization': `Bearer ${idTokenBal}` } })
           if (balRes.ok) setBalance(await balRes.json())
@@ -273,6 +280,42 @@ export default function ProfilPage() {
     pending: { label: 'En cours', color: 'text-gray-600', bg: 'bg-gray-100', dot: 'bg-gray-400' },
   }
 
+  const hoteEnCours = resasHote.filter(r => r.status !== 'paid')
+  const hoteConfirmees = resasHote.filter(r => r.status === 'paid')
+
+  const renderResaHote = (r: ResaWithHost) => {
+    const st = statusConfig[r.status] ?? statusConfig.pending
+    return (
+      <div key={r.id} className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+        <div className={`h-1 w-full ${st.dot}`} />
+        <div className="p-4">
+          <div className="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <p className="font-mono font-bold text-[#272757] text-base">{r.bookingCode}</p>
+              {r.date && (
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {new Date(r.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  {r.creneau && ` · ${r.creneau}`}
+                </p>
+              )}
+            </div>
+            <span className={`text-[10px] font-bold px-2.5 py-1.5 rounded-full flex-shrink-0 flex items-center gap-1.5 ${st.color} ${st.bg}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${st.dot} inline-block`} />
+              {st.label}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-bold text-gray-800">{Number(r.hostEarns ?? 0).toFixed(2)} EUR <span className="text-xs font-normal text-gray-400">pour vous</span></p>
+            <button onClick={() => router.push('/host/dashboard#reservations')}
+              className="text-xs font-semibold text-[#272757] hover:underline">
+              Gerer
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-[#F8F9FC] pb-28">
       <div className="hidden md:block h-16" />
@@ -333,7 +376,7 @@ export default function ProfilPage() {
       <div className="bg-white border-b border-gray-100 sticky top-0 z-10 shadow-sm">
         <div className="max-w-lg mx-auto flex">
           <button onClick={() => setMenu('utilisateur')}
-            className={`flex-1 py-3.5 text-sm font-semibold border-b-2 transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-3.5 text-sm font-semibold border-b-2 transition-all flex items-center justify-center gap-1.5 ${
               menu === 'utilisateur' ? 'border-[#272757] text-[#272757]' : 'border-transparent text-gray-400 hover:text-gray-600'
             }`}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -341,9 +384,19 @@ export default function ProfilPage() {
             </svg>
             Mon profil
           </button>
+          <button onClick={() => setMenu('client')}
+            className={`flex-1 py-3.5 text-sm font-semibold border-b-2 transition-all flex items-center justify-center gap-1.5 ${
+              menu === 'client' ? 'border-[#272757] text-[#272757]' : 'border-transparent text-gray-400 hover:text-gray-600'
+            }`}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            Client
+          </button>
           {isHote && (
             <button onClick={() => setMenu('hote')}
-              className={`flex-1 py-3.5 text-sm font-semibold border-b-2 transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 py-3.5 text-sm font-semibold border-b-2 transition-all flex items-center justify-center gap-1.5 ${
                 menu === 'hote' ? 'border-[#272757] text-[#272757]' : 'border-transparent text-gray-400 hover:text-gray-600'
               }`}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -357,8 +410,8 @@ export default function ProfilPage() {
 
       <div className="max-w-lg mx-auto px-4 py-5 space-y-4">
 
-        {/* ===== ONGLET UTILISATEUR ===== */}
-        {menu === 'utilisateur' && (
+        {/* ===== ONGLET CLIENT (reservations) ===== */}
+        {menu === 'client' && (
           <>
             {/* RESERVATIONS EN COURS */}
             {resasActives.length > 0 && (
@@ -601,6 +654,12 @@ export default function ProfilPage() {
               </div>
             )}
 
+          </>
+        )}
+
+        {/* ===== ONGLET PROFIL (informations personnelles) ===== */}
+        {menu === 'utilisateur' && (
+          <>
             {/* INFOS PERSONNELLES */}
             <section>
               <SectionTitle icon={
@@ -775,6 +834,43 @@ export default function ProfilPage() {
                   </div>
                 </div>
               </div>
+            </section>
+
+            {/* RESERVATIONS HOTE */}
+            <section>
+              <SectionTitle icon={
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+              } label="Reservations" />
+              {resasHote.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-gray-100 p-6 text-center shadow-sm">
+                  <p className="text-sm font-semibold text-gray-700 mb-1">Aucune reservation</p>
+                  <p className="text-xs text-gray-400">Les reservations de vos clients apparaitront ici.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {hoteEnCours.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-1">En cours</p>
+                      {hoteEnCours.map(renderResaHote)}
+                    </div>
+                  )}
+                  {hoteConfirmees.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-1">Confirmees</p>
+                      {hoteConfirmees.slice(0, 5).map(renderResaHote)}
+                      {hoteConfirmees.length > 5 && (
+                        <button onClick={() => router.push('/host/dashboard#reservations')}
+                          className="w-full text-center text-xs font-semibold text-[#272757] hover:underline py-2">
+                          Voir les {hoteConfirmees.length - 5} autres reservations
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
 
             <section>
