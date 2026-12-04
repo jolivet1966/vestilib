@@ -18,7 +18,7 @@ interface HostData {
   horaires?: Horaires; prestations?: string[]
   capaciteMax?: number; capaciteMaxMoto?: number
   capaciteMaxVelo?: number; capaciteMaxDepot?: number
-  ouvert?: boolean; datesFermeture?: string[]
+  ouvert?: boolean; datesFermeture?: string[]; modeReservation?: string
 }
 interface Balance {
   available: number; pending: number; currency: string
@@ -86,6 +86,9 @@ export default function HostDashboardPage() {
   const [capaciteMaxDepot, setCapaciteMaxDepot] = useState(10)
   const [saving,    setSaving]    = useState(false)
   const [saveMsg,   setSaveMsg]   = useState('')
+  const [modeReservation, setModeReservation] = useState<'immediat' | 'validation'>('immediat')
+  const [savingMode,      setSavingMode]      = useState(false)
+  const [modeMsg,         setModeMsg]         = useState('')
 
   const [ouvert,         setOuvert]         = useState(true)
   const [datesFermeture, setDatesFermeture] = useState<string[]>([])
@@ -158,6 +161,7 @@ export default function HostDashboardPage() {
         if (hostData.capaciteMaxMoto)  setCapaciteMaxMoto(hostData.capaciteMaxMoto)
         if (hostData.capaciteMaxVelo)  setCapaciteMaxVelo(hostData.capaciteMaxVelo)
         if (hostData.capaciteMaxDepot) setCapaciteMaxDepot(hostData.capaciteMaxDepot)
+        setModeReservation(hostData.modeReservation === 'validation' ? 'validation' : 'immediat')
         setOuvert(hostData.ouvert !== false)
         setDatesFermeture(hostData.datesFermeture ?? [])
         const bookSnap = await gd(q(col(firedb, 'bookings'), w('hostId', '==', hostDoc.id)))
@@ -204,6 +208,22 @@ export default function HostDashboardPage() {
       setSaveMsg(res.ok ? 'Services mis a jour avec succes !' : (data.error ?? 'Erreur serveur'))
     } catch { setSaveMsg('Erreur reseau.') }
     finally { setSaving(false) }
+  }
+
+  const changerModeReservation = async (mode: 'immediat' | 'validation') => {
+    if (!hostId || mode === modeReservation || savingMode) return
+    setSavingMode(true); setModeMsg('')
+    try {
+      const idTokenMode = await auth.currentUser?.getIdToken()
+      const res = await fetch('/api/update-host', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idTokenMode}` },
+        body: JSON.stringify({ hostId, modeReservation: mode }),
+      })
+      const data = await res.json()
+      if (res.ok) { setModeReservation(mode); setModeMsg('Mode de reservation mis a jour avec succes !') }
+      else setModeMsg(data.error ?? 'Erreur serveur')
+    } catch { setModeMsg('Erreur reseau.') }
+    finally { setSavingMode(false) }
   }
 
   const ajouterPeriodeFermeture = () => {
@@ -629,6 +649,34 @@ authorized:        { label: 'Paiement autorisé', color: 'text-violet-700', bg: 
         {/* ===== SERVICES ===== */}
         {tab === 'services' && (
           <div className="space-y-4">
+            {/* Mode de reservation */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-50">
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Mode de reservation</p>
+              </div>
+              <div className="p-4 space-y-2">
+                {([
+                  { id: 'immediat', titre: 'Reservation immediate', desc: 'Le client paie tout de suite, sans attendre votre accord.' },
+                  { id: 'validation', titre: 'Validation par vous', desc: 'Vous acceptez ou refusez chaque demande avant le paiement.' },
+                ] as const).map(m => (
+                  <button key={m.id} onClick={() => changerModeReservation(m.id)} disabled={savingMode}
+                    className={`w-full text-left rounded-xl border px-4 py-3 transition-colors disabled:opacity-60 ${modeReservation === m.id ? 'border-[#272757] bg-[#272757]/5' : 'border-gray-200 hover:bg-gray-50'}`}>
+                    <div className="flex items-center gap-3">
+                      <span className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${modeReservation === m.id ? 'border-[#272757] bg-[#272757]' : 'border-gray-300'}`} />
+                      <div>
+                        <p className="text-sm font-bold text-[#272757]">{m.titre}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">{m.desc}</p>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+                <p className="text-[11px] text-gray-400">Les depots 24h et 7 jours demandent toujours votre validation.</p>
+                {modeMsg && (
+                  <p className={`text-xs text-center font-medium ${modeMsg.includes('succes') ? 'text-emerald-600' : 'text-red-600'}`}>{modeMsg}</p>
+                )}
+              </div>
+            </div>
+
             <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#92400E" strokeWidth="2" className="flex-shrink-0 mt-0.5">
                 <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>

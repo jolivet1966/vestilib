@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
     const decoded = await adminAuth.verifyIdToken(idToken)
 
     const body = await req.json()
-    const { hostId, horaires, prestations, capaciteMax, capaciteMaxMoto, capaciteMaxVelo, capaciteMaxDepot } = body
+    const { hostId, horaires, prestations, capaciteMax, capaciteMaxMoto, capaciteMaxVelo, capaciteMaxDepot, modeReservation } = body
 
     if (!hostId) {
       return NextResponse.json({ error: 'hostId requis' }, { status: 400 })
@@ -18,6 +18,20 @@ export async function POST(req: NextRequest) {
     if (decoded.uid !== hostId) {
       return NextResponse.json({ error: 'forbidden' }, { status: 403 })
     }
+
+    // Changement du mode de réservation seul : ne concerne que les prochaines réservations,
+    // donc non bloqué par les réservations confirmées futures
+    if (horaires === undefined && prestations === undefined) {
+      if (modeReservation !== 'immediat' && modeReservation !== 'validation') {
+        return NextResponse.json({ error: 'modeReservation invalide' }, { status: 400 })
+      }
+      await adminDb.collection('hosts').doc(hostId).update({
+        modeReservation,
+        updatedAt: new Date(),
+      })
+      return NextResponse.json({ success: true })
+    }
+
     const now = new Date().toISOString().split('T')[0]
     const bookSnap = await adminDb
       .collection('bookings')
