@@ -93,6 +93,7 @@ export default function HostPage() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, user => {
       setIsConnected(!!user)
+      if (user?.email) setCustomerEmail(user.email)
       setAuthChecked(true)
     })
     return () => unsub()
@@ -568,10 +569,10 @@ useEffect(() => {
                     className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#272757] resize-none" />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-500 block mb-1">Votre email *</label>
-                  <input type="email" value={customerEmail} onChange={e => setCustomerEmail(e.target.value)}
+                  <label className="text-xs font-medium text-gray-500 block mb-1">Email de votre compte *</label>
+                  <input type="email" value={customerEmail} onChange={e => setCustomerEmail(e.target.value)} readOnly={isConnected}
                     placeholder="vous@email.com"
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#272757]" />
+                    className={`w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#272757] ${isConnected ? 'bg-gray-50 text-gray-500' : ''}`} />
                 </div>
                 {autreCrenauMsg && <p className="text-sm text-center font-medium text-emerald-600">{autreCrenauMsg}</p>}
                 <div className="flex gap-2">
@@ -685,10 +686,10 @@ useEffect(() => {
 
             {/* Email */}
             <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-2">Votre email de confirmation *</label>
-              <input type="email" value={customerEmail} onChange={e => setCustomerEmail(e.target.value)}
+              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-2">Email de votre compte *</label>
+              <input type="email" value={customerEmail} onChange={e => setCustomerEmail(e.target.value)} readOnly={isConnected}
                 placeholder="vous@email.com"
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#272757] transition-colors" />
+                className={`w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#272757] transition-colors ${isConnected ? 'bg-gray-50 text-gray-500' : ''}`} />
             </div>
 
             {/* Mode paiement */}
