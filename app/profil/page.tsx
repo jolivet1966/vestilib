@@ -297,6 +297,10 @@ export default function ProfilPage() {
 
   const renderResaHote = (r: ResaWithHost) => {
     const st = statusConfig[r.status] ?? statusConfig.pending
+    // Le bouton Gerer n'apparait que si une action est possible dans le dashboard :
+    // accepter ou refuser une demande, ou annuler une reservation autorisee a plus de 48h
+    const peutGerer = r.status === 'awaiting_approval' ||
+      (r.status === 'authorized' && !!r.date && new Date(r.date + 'T00:00:00') > new Date(Date.now() + 48 * 60 * 60 * 1000))
     return (
       <div key={r.id} className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
         <div className={`h-1 w-full ${st.dot}`} />
@@ -318,10 +322,12 @@ export default function ProfilPage() {
           </div>
           <div className="flex items-center justify-between">
             <p className="text-sm font-bold text-gray-800">{Number(r.hostEarns ?? 0).toFixed(2)} EUR <span className="text-xs font-normal text-gray-400">pour vous</span></p>
-            <button onClick={() => router.push('/host/dashboard#reservations')}
-              className="text-xs font-semibold text-[#272757] hover:underline">
-              Gerer
-            </button>
+            {peutGerer && (
+              <button onClick={() => router.push('/host/dashboard#reservations')}
+                className="text-xs font-semibold text-[#272757] hover:underline">
+                Gerer
+              </button>
+            )}
           </div>
         </div>
       </div>
