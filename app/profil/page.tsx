@@ -75,6 +75,18 @@ export default function ProfilPage() {
     if (stored) setResasArchivees(new Set(JSON.parse(stored)))
   }, [])
 
+  // Ouverture directe d'un espace via le lien /profil#client ou /profil#hote
+  useEffect(() => {
+    const ouvrirDepuisLien = () => {
+      const h = window.location.hash.replace('#', '')
+      if (h === 'client') setMenu('client')
+      else if (h === 'hote') setMenu('hote')
+    }
+    ouvrirDepuisLien()
+    window.addEventListener('hashchange', ouvrirDepuisLien)
+    return () => window.removeEventListener('hashchange', ouvrirDepuisLien)
+  }, [])
+
   const archiverResa = (id: string) => {
     setResasArchivees(prev => {
       const next = new Set(Array.from(prev))

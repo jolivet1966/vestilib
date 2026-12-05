@@ -101,7 +101,12 @@ export default function NavBar() {
   const handleMessagesClick = (e: React.MouseEvent) => {
     if (paiementEnAttente) {
       e.preventDefault()
-      router.push('/profil')
+      if (pathname === '/profil') {
+        window.location.hash = 'client'
+        window.dispatchEvent(new Event('hashchange'))
+      } else {
+        router.push('/profil#client')
+      }
     } else if (nouvelleResa) {
       e.preventDefault()
       router.push('/host/dashboard')
