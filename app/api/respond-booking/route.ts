@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb } from '@/lib/firebase-admin'
+import { adminDb, adminAuth } from '@/lib/firebase-admin'
 import { stripe } from '@/lib/stripe'
 import { sendBookingAccepted, sendBookingRefused } from '@/lib/emails'
 
 export async function POST(req: NextRequest) {
   try {
+    // Identite obligatoire : seul l'hote de la reservation peut l'accepter ou la refuser
+    const authHeader = req.headers.get('authorization') || ''
+    const idToken = authHeader.replace('Bearer ', '')
+    if (!idToken) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+    const decoded = await adminAuth.verifyIdToken(idToken)
+
     const { bookingId, action, motifRefus } = await req.json()
 
     if (!bookingId || !action) {
@@ -16,6 +22,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Reservation introuvable' }, { status: 404 })
     }
     const booking = bookingDoc.data()!
+
+    if (decoded.uid !== booking.hostId) {
+      return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+    }
 
     if (booking.status !== 'awaiting_approval') {
       return NextResponse.json({ error: 'Reservation deja traitee' }, { status: 409 })
@@ -67,6 +77,9 @@ export async function POST(req: NextRequest) {
           bookingCode: booking.bookingCode,
         },
         payment_intent_data: {
+          // Autorisation seule : la carte est encaissee 48h avant la prestation (comme le mode immediat)
+          capture_method: 'manual',
+          metadata: { bookingId, hostId: booking.hostId },
           transfer_data: { destination: host.stripeAccountId },
           application_fee_amount: Math.round((booking.totalAmount - booking.hostEarns) * 100),
         },

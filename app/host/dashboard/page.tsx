@@ -271,8 +271,9 @@ export default function HostDashboardPage() {
 const repondreReservation = async (bookingId: string, action: 'accept' | 'refuse') => {
     setResponding(true); setRespondMsg('')
     try {
+      const idTokenResp = await auth.currentUser?.getIdToken()
       const res = await fetch('/api/respond-booking', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idTokenResp}` },
         body: JSON.stringify({ bookingId, action, motifRefus: action === 'refuse' ? motifRefus : '' }),
       })
       const data = await res.json()
