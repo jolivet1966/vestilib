@@ -10,7 +10,7 @@ import NavBar from '@/app/components/NavBar'
 interface Booking {
   id: string; bookingCode: string; totalAmount: number
   hostEarns: number; status: string; customerEmail?: string
-  date?: string; creneau?: string; createdAt: any
+  date?: string; creneau?: string; createdAt: any; depositValidatedAt?: any
 }
 interface HostData {
   prenom: string; nom: string; ville: string
@@ -101,6 +101,10 @@ export default function HostDashboardPage() {
   const [motifRefus,     setMotifRefus]     = useState('')
   const [responding,     setResponding]     = useState(false)
   const [respondMsg,     setRespondMsg]     = useState('')
+
+  const [codeSaisi,      setCodeSaisi]      = useState<Record<string, string>>({})
+  const [depotMsg,       setDepotMsg]       = useState<Record<string, string>>({})
+  const [validatingId,   setValidatingId]   = useState<string | null>(null)
 
   // Archivage local
   const [bookingsArchives, setBookingsArchives] = useState<Set<string>>(new Set())
@@ -285,6 +289,28 @@ const repondreReservation = async (bookingId: string, action: 'accept' | 'refuse
     finally { setResponding(false) }
   }
 
+  const validerDepot = async (bookingId: string) => {
+    const code = (codeSaisi[bookingId] ?? '').trim()
+    if (!/^\d{6}$/.test(code)) {
+      setDepotMsg(prev => ({ ...prev, [bookingId]: 'Saisissez le code a 6 chiffres.' }))
+      return
+    }
+    setValidatingId(bookingId)
+    setDepotMsg(prev => ({ ...prev, [bookingId]: '' }))
+    try {
+      const idTokenDepot = await auth.currentUser?.getIdToken()
+      const res = await fetch('/api/validate-deposit', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idTokenDepot}` },
+        body: JSON.stringify({ bookingId, code }),
+      })
+      const data = await res.json()
+      if (!res.ok) { setDepotMsg(prev => ({ ...prev, [bookingId]: data.error ?? 'Erreur' })); return }
+      setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, depositValidatedAt: new Date().toISOString() } : b))
+      setCodeSaisi(prev => ({ ...prev, [bookingId]: '' }))
+    } catch { setDepotMsg(prev => ({ ...prev, [bookingId]: 'Erreur reseau.' })) }
+    finally { setValidatingId(null) }
+  }
+
   if (loading) return (
     <div className="min-h-screen bg-[#F8F9FC] flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
@@ -297,6 +323,7 @@ const repondreReservation = async (bookingId: string, action: 'accept' | 'refuse
   const totalGagne  = bookings.filter(b => b.status === 'paid').reduce((s, b) => s + (b.hostEarns ?? 0), 0)
   const nbPayees    = bookings.filter(b => b.status === 'paid').length
   const nbEnAttente = bookings.filter(b => b.status === 'awaiting_approval').length
+  const aujourdhuiParis = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
 
   const bookingsVisibles  = bookings.filter(b => !bookingsSupprime.has(b.id) && !bookingsArchives.has(b.id) && b.status !== 'cancelled')
   const bookingsArchivees = bookings.filter(b => !bookingsSupprime.has(b.id) && bookingsArchives.has(b.id))
@@ -520,6 +547,29 @@ authorized:        { label: 'Paiement autorisé', color: 'text-violet-700', bg: 
                                 </button>
                               </div>
                             )}
+                          </div>
+                        )}
+
+                        {booking.status === 'paid' && !booking.depositValidatedAt && booking.date && booking.date <= aujourdhuiParis && (
+                          <div className="mt-3 pt-3 border-t border-gray-50">
+                            <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Valider le depot</p>
+                            <p className="text-xs text-gray-500 mb-2">Demandez au client le code a 6 chiffres affiche dans son espace client.</p>
+                            <div className="flex gap-2">
+                              <input type="text" inputMode="numeric" maxLength={6} placeholder="000000"
+                                value={codeSaisi[booking.id] ?? ''}
+                                onChange={e => setCodeSaisi(prev => ({ ...prev, [booking.id]: e.target.value.replace(/\D/g, '') }))}
+                                className="flex-1 border border-gray-200 rounded-xl px-3 py-2.5 text-center font-mono tracking-[0.3em] text-sm focus:outline-none focus:border-[#272757]" />
+                              <button onClick={() => validerDepot(booking.id)} disabled={validatingId === booking.id}
+                                className="bg-[#272757] text-[#F5C84A] font-bold text-xs px-4 rounded-xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors">
+                                {validatingId === booking.id ? 'Verification...' : 'Valider'}
+                              </button>
+                            </div>
+                            {depotMsg[booking.id] && <p className="text-xs text-red-600 font-medium mt-2">{depotMsg[booking.id]}</p>}
+                          </div>
+                        )}
+                        {booking.status === 'paid' && booking.depositValidatedAt && (
+                          <div className="mt-3 rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2.5">
+                            <p className="text-xs font-semibold text-emerald-700">Depot valide</p>
                           </div>
                         )}
                       </div>

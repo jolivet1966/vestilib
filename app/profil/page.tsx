@@ -43,6 +43,7 @@ export default function ProfilPage() {
   const [balance, setBalance] = useState<Balance | null>(null)
   const [totalGagne, setTotalGagne] = useState(0)
   const [mesResas, setMesResas] = useState<ResaWithHost[]>([])
+  const [codesDepot, setCodesDepot] = useState<Record<string, string>>({})
   const [resasHote, setResasHote] = useState<ResaWithHost[]>([])
   const [resasArchivees, setResasArchivees] = useState<Set<string>>(new Set())
   const [showArchivees, setShowArchivees] = useState(false)
@@ -178,6 +179,20 @@ export default function ProfilPage() {
 
         // Le telephone/email de l'hote sont deja copies sur la reservation par le backend au moment du paiement
         setMesResas(enCours)
+
+        // Codes de depot du client (lisibles uniquement par lui grace aux regles Firestore)
+        const codes: Record<string, string> = {}
+        await Promise.all(
+          enCours
+            .filter(r => ['authorized', 'paid'].includes(r.status))
+            .map(async r => {
+              try {
+                const c = await getDoc(doc(db, 'depositCodes', r.id))
+                if (c.exists()) codes[r.id] = c.data().code
+              } catch { /* pas de code pour cette reservation */ }
+            })
+        )
+        setCodesDepot(codes)
       } catch (e) { console.error(e) }
       finally { setLoading(false) }
     })
@@ -290,6 +305,27 @@ export default function ProfilPage() {
     accepted: { label: 'Paiement en attente', color: 'text-blue-700', bg: 'bg-blue-50', dot: 'bg-blue-500' },
     awaiting_approval: { label: 'En attente de validation', color: 'text-amber-700', bg: 'bg-amber-50', dot: 'bg-amber-500' },
     pending: { label: 'En cours', color: 'text-gray-600', bg: 'bg-gray-100', dot: 'bg-gray-400' },
+  }
+
+  const renderCodeDepot = (r: ResaWithHost) => {
+    if (r.depositValidatedAt) {
+      return (
+        <div className="mt-3 rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2.5">
+          <p className="text-xs font-semibold text-emerald-700">Depot valide par l'hote</p>
+        </div>
+      )
+    }
+    const code = codesDepot[r.id]
+    if (!code) return null
+    return (
+      <div className="mt-3 rounded-xl bg-[#272757]/5 border border-[#272757]/10 px-3 py-3">
+        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Code de depot</p>
+        <p className="font-mono font-black text-2xl tracking-[0.3em] text-[#272757]">{code}</p>
+        <p className="text-[11px] text-gray-500 mt-1.5 leading-relaxed">
+          A remettre a l'hote uniquement quand vous deposez vos affaires. Ne le donnez pas avant.
+        </p>
+      </div>
+    )
   }
 
   const hoteEnCours = resasHote.filter(r => r.status !== 'paid')
@@ -519,6 +555,7 @@ export default function ProfilPage() {
               </a>
             )}
             </div>
+            {renderCodeDepot(r)}
             {r.status === 'authorized' && r.date && (() => {
               const datePrestation = new Date(r.date + 'T00:00:00')
               const dans48h = new Date(Date.now() + 48 * 60 * 60 * 1000)
@@ -615,6 +652,7 @@ export default function ProfilPage() {
                             </div>
                           </div>
                         )}
+                        {renderCodeDepot(r)}
                       </div>
                     </div>
                   ))}

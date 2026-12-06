@@ -1,6 +1,7 @@
 // app/api/webhook/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
+import { randomInt } from 'crypto'
 
 export const dynamic = 'force-dynamic'
 
@@ -101,6 +102,22 @@ export async function POST(req: NextRequest) {
           }
 
           console.log(`[webhook] Booking paye : ${bookingDoc.id} (${bookingCode})`)
+
+          // Code de depot : secret du client, jamais lisible par l'hote (collection fermee par les regles)
+          try {
+            const codeRef = adminDb.collection('depositCodes').doc(bookingDoc.id)
+            if (!(await codeRef.get()).exists) {
+              await codeRef.set({
+                code:          String(randomInt(0, 1000000)).padStart(6, '0'),
+                customerEmail: bookingData.customerEmail ?? null,
+                hostId:        bookingData.hostId,
+                attempts:      0,
+                createdAt:     new Date(),
+              })
+            }
+          } catch (codeErr: any) {
+            console.error('[webhook] Erreur creation code de depot:', codeErr.message)
+          }
 
           const hostDoc = await adminDb.collection('hosts').doc(bookingData.hostId).get()
           const host    = hostDoc.data()
