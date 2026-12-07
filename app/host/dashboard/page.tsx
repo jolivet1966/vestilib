@@ -11,6 +11,7 @@ interface Booking {
   id: string; bookingCode: string; totalAmount: number
   hostEarns: number; status: string; customerEmail?: string
   date?: string; creneau?: string; createdAt: any; depositValidatedAt?: any
+  fondsRetenus?: boolean; payoutStatus?: string
 }
 interface HostData {
   prenom: string; nom: string; ville: string
@@ -320,7 +321,10 @@ const repondreReservation = async (bookingId: string, action: 'accept' | 'refuse
     </div>
   )
 
-  const totalGagne  = bookings.filter(b => b.status === 'paid').reduce((s, b) => s + (b.hostEarns ?? 0), 0)
+  // Gains reellement verses (anciennes reservations : versees automatiquement par Stripe)
+  const totalGagne  = bookings.filter(b => b.status === 'paid' && (!b.fondsRetenus || b.payoutStatus === 'verse')).reduce((s, b) => s + (b.hostEarns ?? 0), 0)
+  // Encaisse par VESTILIB, verse apres validation du depot (code) ou 7 jours apres la date du depot
+  const enAttenteCode = bookings.filter(b => b.status === 'paid' && b.fondsRetenus && b.payoutStatus === 'retenu').reduce((s, b) => s + (b.hostEarns ?? 0), 0)
   const nbPayees    = bookings.filter(b => b.status === 'paid').length
   const nbEnAttente = bookings.filter(b => b.status === 'awaiting_approval').length
   const aujourdhuiParis = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
@@ -658,6 +662,13 @@ authorized:        { label: 'Paiement autorisé', color: 'text-violet-700', bg: 
                     <p className="text-white/40 text-xs">Total gagne depuis le debut</p>
                     <p className="text-white font-black text-xl mt-0.5">{totalGagne.toFixed(2)}<span className="text-sm font-bold">€</span></p>
                   </div>
+                  {enAttenteCode > 0 && (
+                    <div className="mt-3 pt-3 border-t border-white/10 text-center">
+                      <p className="text-white/40 text-xs">En attente de validation du depot</p>
+                      <p className="text-amber-400 font-black text-lg mt-0.5">{enAttenteCode.toFixed(2)}<span className="text-sm font-bold">€</span></p>
+                      <p className="text-white/30 text-[10px] mt-1">Verse apres la saisie du code client, ou 7 jours apres la date du depot.</p>
+                    </div>
+                  )}
                 </div>
 
                 {balance.recentPayouts.length > 0 && (

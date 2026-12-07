@@ -4,7 +4,6 @@ export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2023-10-16',
 })
 
-const COMMISSION = parseFloat(process.env.STRIPE_COMMISSION_RATE ?? '0.30')
 export async function createConnectAccount(params: {
   email: string
   prenom: string
@@ -60,8 +59,7 @@ export async function createCheckoutSession(params: {
   customerEmail?: string
   metadata?: Record<string, string>
 }): Promise<{ sessionId: string; url: string }> {
-  const amountCents     = Math.round(params.amountEuros * 100)
-  const commissionCents = Math.round(amountCents * COMMISSION)
+  const amountCents = Math.round(params.amountEuros * 100)
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
     payment_method_types: ['card'],
@@ -76,11 +74,9 @@ export async function createCheckoutSession(params: {
       },
     ],
     payment_intent_data: {
-      application_fee_amount: commissionCents,
+      // Fonds retenus par VESTILIB : le versement a l'hote est cree plus tard
+      // (code de depot valide, ou delai de 7 jours apres la date du depot)
       capture_method: 'manual',
-      transfer_data: {
-        destination: params.hostStripeAccountId,
-      },
       metadata: params.metadata ?? {},
     },
     payment_method_options: {

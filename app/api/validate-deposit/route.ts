@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { timingSafeEqual } from 'crypto'
 import { adminDb, adminAuth } from '@/lib/firebase-admin'
+import { releaseHostPayout } from '@/lib/payout'
 
 const MAX_ESSAIS = 5
 
@@ -79,8 +80,18 @@ export async function POST(req: NextRequest) {
       }, { status: 400 })
     }
 
-    // Le versement a l'hote sera declenche ici lors de l'etape "retenue des fonds"
-    return NextResponse.json({ success: true })
+    // Versement de la part de l'hote. En cas d'echec, la validation reste enregistree
+    // et le cron reessaiera (il verse toute reservation validee dont le versement est encore "retenu").
+    let verse = false
+    try {
+      const versement = await releaseHostPayout(bookingId)
+      verse = versement.ok
+      if (!versement.ok) console.warn('[validate-deposit] versement non effectue :', versement.reason)
+    } catch (payoutErr: any) {
+      console.error('[validate-deposit] erreur versement :', payoutErr.message)
+    }
+
+    return NextResponse.json({ success: true, verse })
 
   } catch (err: any) {
     console.error('[validate-deposit]', err)

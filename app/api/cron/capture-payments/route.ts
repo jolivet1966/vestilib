@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { adminDb } from '@/lib/firebase-admin'
 import { stripe } from '@/lib/stripe'
 import { sendPush } from '@/lib/push'
+import { releaseHostPayout } from '@/lib/payout'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,7 +37,9 @@ export async function GET(req: NextRequest) {
       if (datePrestation <= dans48h) {
         try {
           // Capturer le paiement Stripe
-          await stripe.paymentIntents.capture(booking.stripePaymentIntentId)
+          const piCapture: any = await stripe.paymentIntents.capture(booking.stripePaymentIntentId)
+          const chargeId: string | null =
+            typeof piCapture.latest_charge === 'string' ? piCapture.latest_charge : (piCapture.latest_charge?.id ?? null)
 
           // Récupérer les coordonnées de l'hôte pour les copier sur la réservation
           const hostDoc = await adminDb.collection('hosts').doc(booking.hostId).get()
@@ -48,6 +51,7 @@ export async function GET(req: NextRequest) {
           await doc.ref.update({
             status: 'paid',
             capturedAt: new Date(),
+            stripeChargeId: chargeId,
             hostEmail: hostPrivate.email ?? null,
             hostTelephone: hostPrivate.telephone ?? null,
           })
@@ -113,7 +117,35 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ success: true, captured, errors })
+    // Versement des hotes (fonds retenus) : depot valide par le code, ou 7 jours apres la date du depot
+    const limite7j = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+    const payees = await adminDb.collection('bookings').where('status', '==', 'paid').get()
+    let released = 0
+    let releaseErrors = 0
+
+    for (const doc of payees.docs) {
+      const booking = doc.data()
+      if (!booking.fondsRetenus || booking.payoutStatus !== 'retenu') continue
+
+      const valide = !!booking.depositValidatedAt
+      const delaiEcoule = !!booking.date && booking.date <= limite7j
+      if (!valide && !delaiEcoule) continue
+
+      try {
+        const res = await releaseHostPayout(doc.id)
+        if (res.ok) {
+          released++
+          console.log(`[cron] Versement hote effectue : ${doc.id} (${booking.bookingCode})`)
+        } else {
+          console.warn(`[cron] Versement non effectue ${doc.id} : ${res.reason}`)
+        }
+      } catch (err: any) {
+        console.error(`[cron] Erreur versement ${doc.id}:`, err.message)
+        releaseErrors++
+      }
+    }
+
+    return NextResponse.json({ success: true, captured, errors, released, releaseErrors })
   } catch (err: any) {
     console.error('[cron]', err)
     return NextResponse.json({ error: err.message }, { status: 500 })

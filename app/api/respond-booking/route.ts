@@ -80,8 +80,6 @@ export async function POST(req: NextRequest) {
           // Autorisation seule : la carte est encaissee 48h avant la prestation (comme le mode immediat)
           capture_method: 'manual',
           metadata: { bookingId, hostId: booking.hostId },
-          transfer_data: { destination: host.stripeAccountId },
-          application_fee_amount: Math.round((booking.totalAmount - booking.hostEarns) * 100),
         },
       })
 
@@ -90,6 +88,8 @@ export async function POST(req: NextRequest) {
         paymentUrl: session.url,
         acceptedAt: new Date(),
         stripeCheckoutSessionId: session.id,
+        fondsRetenus: true,
+        payoutStatus: 'retenu',
       })
 
       await sendBookingAccepted({

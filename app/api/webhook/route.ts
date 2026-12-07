@@ -67,7 +67,9 @@ export async function POST(req: NextRequest) {
           if (captureImmediate) {
             try {
               const { stripe } = await import('@/lib/stripe')
-              await stripe.paymentIntents.capture(session.payment_intent as string)
+              const piCapture: any = await stripe.paymentIntents.capture(session.payment_intent as string)
+              const chargeId: string | null =
+                typeof piCapture.latest_charge === 'string' ? piCapture.latest_charge : (piCapture.latest_charge?.id ?? null)
 
               const hostPrivateDoc = await adminDb.collection('hosts').doc(bookingData.hostId).collection('private').doc('contact').get()
               hostPrivateForEmail = hostPrivateDoc.data() ?? {}
@@ -78,6 +80,7 @@ export async function POST(req: NextRequest) {
                 authorizedAt:          new Date(),
                 capturedAt:            new Date(),
                 stripePaymentIntentId: session.payment_intent ?? null,
+                stripeChargeId:        chargeId,
                 hostEmail:             hostPrivateForEmail.email ?? null,
                 hostTelephone:         hostPrivateForEmail.telephone ?? null,
                 vuHote:                false,

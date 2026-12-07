@@ -98,6 +98,8 @@ const { hostId, description, customerEmail, date, creneau, prestations } = body
       hostEarns:      parseFloat((amountEuros * 0.7).toFixed(2)),
       vestilibCommission: parseFloat((amountEuros * 0.3).toFixed(2)),
       status:         'pending',
+      fondsRetenus:   true,       // nouveau circuit : versement a l'hote apres validation du depot
+      payoutStatus:   'retenu',
       customerEmail:  customerEmail ?? null,
       date:           date ?? null,
       creneau:        creneau ?? null,

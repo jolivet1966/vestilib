@@ -42,6 +42,7 @@ export default function ProfilPage() {
   const [hostId, setHostId] = useState<string | null>(null)
   const [balance, setBalance] = useState<Balance | null>(null)
   const [totalGagne, setTotalGagne] = useState(0)
+  const [enAttenteCode, setEnAttenteCode] = useState(0)
   const [mesResas, setMesResas] = useState<ResaWithHost[]>([])
   const [codesDepot, setCodesDepot] = useState<Record<string, string>>({})
   const [resasHote, setResasHote] = useState<ResaWithHost[]>([])
@@ -156,10 +157,17 @@ export default function ProfilPage() {
           const hostPrivateSnap = await getDoc(doc(db, 'hosts', hostDocId, 'private', 'contact'))
           setTelephoneHote(hostPrivateSnap.exists() ? (hostPrivateSnap.data().telephone ?? '') : '')
           const bookSnap = await getDocs(query(collection(db, 'bookings'), where('hostId', '==', hostDocId)))
+          // Gains reellement verses (anciennes reservations : versees automatiquement par Stripe)
           const total = bookSnap.docs
-            .filter(d => d.data().status === 'paid')
+            .filter(d => d.data().status === 'paid' && (!d.data().fondsRetenus || d.data().payoutStatus === 'verse'))
             .reduce((s, d) => s + (d.data().hostEarns ?? 0), 0)
           setTotalGagne(total)
+          // Encaisse par VESTILIB, verse apres validation du depot ou 7 jours apres la date du depot
+          setEnAttenteCode(
+            bookSnap.docs
+              .filter(d => d.data().status === 'paid' && d.data().fondsRetenus && d.data().payoutStatus === 'retenu')
+              .reduce((s, d) => s + (d.data().hostEarns ?? 0), 0)
+          )
           setResasHote(
             bookSnap.docs
               .map(d => ({ id: d.id, ...d.data() } as ResaWithHost))
@@ -335,7 +343,9 @@ export default function ProfilPage() {
     const st = statusConfig[r.status] ?? statusConfig.pending
     // Le bouton Gerer n'apparait que si une action est possible dans le dashboard :
     // accepter ou refuser une demande, ou annuler une reservation autorisee a plus de 48h
-    const peutGerer = r.status === 'awaiting_approval' ||
+    const aujourdhuiParis = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+    const peutValider = r.status === 'paid' && !r.depositValidatedAt && !!r.date && r.date <= aujourdhuiParis
+    const peutGerer = peutValider || r.status === 'awaiting_approval' ||
       (r.status === 'authorized' && !!r.date && new Date(r.date + 'T00:00:00') > new Date(Date.now() + 48 * 60 * 60 * 1000))
     return (
       <div key={r.id} className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
@@ -361,10 +371,18 @@ export default function ProfilPage() {
             {peutGerer && (
               <button onClick={() => router.push('/host/dashboard#reservations')}
                 className="text-xs font-semibold text-[#272757] hover:underline">
-                Gerer
+                {peutValider ? 'Valider le depot' : 'Gerer'}
               </button>
             )}
           </div>
+          {r.status === 'paid' && r.depositValidatedAt && (
+            <p className="text-[11px] font-semibold text-emerald-600 mt-2">
+              Depot valide{r.payoutStatus === 'verse' ? ' · versement effectue' : ''}
+            </p>
+          )}
+          {r.status === 'paid' && !r.depositValidatedAt && r.fondsRetenus && r.payoutStatus === 'retenu' && (
+            <p className="text-[11px] text-gray-400 mt-2">Versement apres validation du code, ou 7 jours apres la date.</p>
+          )}
         </div>
       </div>
     )
@@ -786,6 +804,12 @@ export default function ProfilPage() {
                     <p className="text-white/50 text-[10px] mt-1 font-medium uppercase tracking-wide">En attente</p>
                   </div>
                 </div>
+                {enAttenteCode > 0 && (
+                  <div className="relative mt-4 pt-4 border-t border-white/10 text-center">
+                    <p className="text-white/40 text-xs">En attente de validation du depot</p>
+                    <p className="text-amber-400 font-black text-lg mt-0.5">{enAttenteCode.toFixed(2)}<span className="text-sm font-bold ml-0.5">€</span></p>
+                  </div>
+                )}
               </div>
             </section>
 
