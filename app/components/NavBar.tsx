@@ -10,7 +10,6 @@ export default function NavBar() {
   const pathname = usePathname()
   const router = useRouter()
   const [badge, setBadge] = useState(0)
-  const [paiementEnAttente, setPaiementEnAttente] = useState(false)
   const [nouvelleResa, setNouvelleResa] = useState(false)
 
   useEffect(() => {
@@ -20,7 +19,7 @@ export default function NavBar() {
       unsubs.forEach(u => u())
       unsubs.length = 0
 
-      if (!firebaseUser) { setBadge(0); setPaiementEnAttente(false); setNouvelleResa(false); return }
+      if (!firebaseUser) { setBadge(0); setNouvelleResa(false); return }
 
       let clientCount = 0
       let hoteCount = 0
@@ -30,7 +29,6 @@ export default function NavBar() {
 
       const updateBadge = () => {
         setBadge(clientCount + hoteCount + resaCount + paiementCount + nouvelleResaCount)
-        setPaiementEnAttente(paiementCount > 0)
         setNouvelleResa(nouvelleResaCount > 0)
       }
 
@@ -99,15 +97,9 @@ export default function NavBar() {
       : 'text-[#272757] hover:bg-gray-50'
 
   const handleMessagesClick = (e: React.MouseEvent) => {
-    if (paiementEnAttente) {
-      e.preventDefault()
-      if (pathname === '/profil') {
-        window.location.hash = 'client'
-        window.dispatchEvent(new Event('hashchange'))
-      } else {
-        router.push('/profil#client')
-      }
-    } else if (nouvelleResa) {
+    // Nouvelle reservation payee (hote) : ouvre directement le dashboard.
+    // Reservation acceptee a payer (client) : ouvre Messages, ou une carte invite a valider.
+    if (nouvelleResa) {
       e.preventDefault()
       router.push('/host/dashboard')
     }

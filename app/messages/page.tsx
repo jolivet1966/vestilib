@@ -402,6 +402,10 @@ function MessagesContent() {
             {hostId && (
               <ResaBandeauHote hostId={hostId} />
             )}
+            {/* Bandeau reservations acceptees a valider (client) */}
+            {userEmail && (
+              <ResaBandeauClient userEmail={userEmail} />
+            )}
             {conversations.length === 0 ? (
               <div className="bg-white rounded-2xl p-10 text-center border border-gray-100 shadow-sm">
                 <div className="w-14 h-14 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto mb-3">
@@ -490,6 +494,44 @@ function ResaBandeauHote({ hostId }: { hostId: string }) {
         <path d="M9 18l6-6-6-6"/>
       </svg>
     </a>
+  )
+}
+function ResaBandeauClient({ userEmail }: { userEmail: string }) {
+  const [resas, setResas] = useState<{ id: string; bookingCode?: string; date?: string; creneau?: string }[]>([])
+  useEffect(() => {
+    let unsub: (() => void) | undefined
+    import('firebase/firestore').then(({ collection, query, where, onSnapshot }) => {
+      import('@/lib/firebase').then(({ db }) => {
+        const q = query(collection(db, 'bookings'), where('customerEmail', '==', userEmail), where('status', '==', 'accepted'))
+        unsub = onSnapshot(q, snap => setResas(snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }))))
+      })
+    })
+    return () => { if (unsub) unsub() }
+  }, [userEmail])
+  if (resas.length === 0) return null
+  return (
+    <div className="space-y-2">
+      {resas.map(r => (
+        <div key={r.id} className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-xl flex-shrink-0">✅</span>
+            <div className="flex-1">
+              <p className="text-sm font-bold text-emerald-800">Votre demande de reservation a ete acceptee</p>
+              <p className="text-xs text-emerald-700 mt-0.5">
+                {r.bookingCode}
+                {r.date ? ` · ${new Date(r.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : ''}
+                {r.creneau ? ` · ${r.creneau}` : ''}
+              </p>
+              <p className="text-xs text-emerald-600 mt-1">Validez votre reservation en effectuant le paiement.</p>
+            </div>
+          </div>
+          <a href="/profil#client"
+            className="mt-3 block w-full text-center bg-[#272757] text-[#F5C84A] font-bold text-sm py-2.5 rounded-xl hover:bg-[#0C2447] transition-colors">
+            Valider ma reservation
+          </a>
+        </div>
+      ))}
+    </div>
   )
 }
 export default function MessagesPage() {
