@@ -113,6 +113,34 @@ export async function GET(req: NextRequest) {
         } catch (err: any) {
           console.error(`[cron] Erreur capture ${doc.id}:`, err.message)
           errors++
+
+          // Alerte VESTILIB, une seule fois par reservation (le cron reessaie chaque heure)
+          try {
+            const premiereAlerte = !booking.captureFailedAt
+            await doc.ref.update({
+              captureAttempts: (booking.captureAttempts ?? 0) + 1,
+              captureError:    String(err.message ?? 'erreur inconnue').slice(0, 300),
+            })
+            if (premiereAlerte) {
+              const hostDocAlerte = await adminDb.collection('hosts').doc(booking.hostId).get()
+              const hostAlerte = hostDocAlerte.data()
+              const { sendAlerteCaptureEchec } = await import('@/lib/emails')
+              await sendAlerteCaptureEchec({
+                bookingId:     doc.id,
+                bookingCode:   booking.bookingCode ?? null,
+                date:          booking.date ?? null,
+                creneau:       booking.creneau ?? null,
+                totalAmount:   booking.totalAmount ?? null,
+                customerEmail: booking.customerEmail ?? null,
+                hostNom:       hostAlerte ? `${hostAlerte.prenom} ${hostAlerte.nom}` : null,
+                erreur:        String(err.message ?? 'erreur inconnue'),
+              })
+              // Marque l'alerte comme envoyee seulement apres l'envoi : si l'email echoue, il est retente
+              await doc.ref.update({ captureFailedAt: new Date() })
+            }
+          } catch (alerteErr: any) {
+            console.error(`[cron] Erreur alerte ${doc.id}:`, alerteErr.message)
+          }
         }
       }
     }

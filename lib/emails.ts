@@ -412,3 +412,54 @@ export async function sendCancellationClient(params: {
     `,
   })
 }
+
+// ─── Alerte VESTILIB : echec d'encaissement par le cron ─────────────
+export async function sendAlerteCaptureEchec(params: {
+  bookingId: string
+  bookingCode?: string | null
+  date?: string | null
+  creneau?: string | null
+  totalAmount?: number | null
+  customerEmail?: string | null
+  hostNom?: string | null
+  erreur: string
+}) {
+  const safe = (t: string) => t.replace(/[<>&]/g, c => (c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&amp;'))
+  const dateStr = params.date
+    ? new Date(params.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+    : null
+  const ligne = (label: string, valeur: string) =>
+    `<tr><td style="padding:8px 0;color:#666;border-bottom:1px solid #f0f0f0;">${label}</td><td style="padding:8px 0;text-align:right;border-bottom:1px solid #f0f0f0;">${valeur}</td></tr>`
+  await resend.emails.send({
+    from: FROM,
+    to: 'contact@vestilib.fr',
+    subject: `[ALERTE] Encaissement echoue — ${params.bookingCode ?? params.bookingId}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 16px;background:#f9f9f9;">
+        <div style="background:#B91C1C;border-radius:16px;padding:24px;text-align:center;margin-bottom:24px;">
+          <h1 style="color:white;font-size:20px;margin:0;">Encaissement echoue</h1>
+        </div>
+        <div style="background:white;border-radius:16px;padding:24px;margin-bottom:16px;">
+          <p style="color:#333;font-size:14px;line-height:1.6;margin:0 0 16px;">
+            Le paiement de cette reservation n a pas pu etre encaisse 48 h avant la prestation. Le systeme reessaie chaque heure, mais vous n etes prevenu qu une seule fois.
+            Il reste du temps pour contacter le client ou annuler la reservation avant la prestation.
+          </p>
+          <table style="width:100%;border-collapse:collapse;font-size:14px;">
+            ${ligne('Code', `<b style="font-family:monospace;">${safe(params.bookingCode ?? '—')}</b>`)}
+            ${dateStr ? ligne('Date', safe(dateStr)) : ''}
+            ${params.creneau ? ligne('Creneau', safe(params.creneau)) : ''}
+            ${params.totalAmount != null ? ligne('Montant', `${params.totalAmount} EUR`) : ''}
+            ${params.customerEmail ? ligne('Client', safe(params.customerEmail)) : ''}
+            ${params.hostNom ? ligne('Hote', safe(params.hostNom)) : ''}
+            ${ligne('Reservation', `<span style="font-family:monospace;font-size:12px;">${safe(params.bookingId)}</span>`)}
+          </table>
+          <div style="background:#FEF2F2;border-radius:12px;padding:16px;margin-top:16px;">
+            <p style="font-weight:600;color:#B91C1C;margin:0 0 6px;font-size:13px;">Message de Stripe</p>
+            <p style="color:#333;margin:0;font-size:13px;line-height:1.5;">${safe(params.erreur)}</p>
+          </div>
+        </div>
+        <p style="color:#999;font-size:12px;text-align:center;">VESTILIB · Alerte automatique</p>
+      </div>
+    `,
+  })
+}
