@@ -323,6 +323,8 @@ export default function ProfilPage() {
         </div>
       )
     }
+    // Apres le versement a l'hote (sans code), le code n'a plus d'utilite
+    if (r.payoutStatus === 'verse') return null
     const code = codesDepot[r.id]
     if (!code) return null
     return (
@@ -344,7 +346,7 @@ export default function ProfilPage() {
     // Le bouton Gerer n'apparait que si une action est possible dans le dashboard :
     // accepter ou refuser une demande, ou annuler une reservation autorisee a plus de 48h
     const aujourdhuiParis = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
-    const peutValider = r.status === 'paid' && !r.depositValidatedAt && !!r.date && r.date <= aujourdhuiParis
+    const peutValider = r.status === 'paid' && !r.depositValidatedAt && r.payoutStatus !== 'verse' && !!r.date && r.date <= aujourdhuiParis
     const peutGerer = peutValider || r.status === 'awaiting_approval' ||
       (r.status === 'authorized' && !!r.date && new Date(r.date + 'T00:00:00') > new Date(Date.now() + 48 * 60 * 60 * 1000))
     return (
@@ -379,6 +381,9 @@ export default function ProfilPage() {
             <p className="text-[11px] font-semibold text-emerald-600 mt-2">
               Depot valide{r.payoutStatus === 'verse' ? ' · versement effectue' : ''}
             </p>
+          )}
+          {r.status === 'paid' && !r.depositValidatedAt && r.payoutStatus === 'verse' && (
+            <p className="text-[11px] font-semibold text-emerald-600 mt-2">Versement effectue (sans code, 7 jours apres la date)</p>
           )}
           {r.status === 'paid' && !r.depositValidatedAt && r.fondsRetenus && r.payoutStatus === 'retenu' && (
             <p className="text-[11px] text-gray-400 mt-2">Versement apres validation du code, ou 7 jours apres la date.</p>

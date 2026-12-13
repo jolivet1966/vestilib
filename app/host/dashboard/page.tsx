@@ -554,7 +554,7 @@ authorized:        { label: 'Paiement autorisé', color: 'text-violet-700', bg: 
                           </div>
                         )}
 
-                        {booking.status === 'paid' && !booking.depositValidatedAt && booking.date && booking.date <= aujourdhuiParis && (
+                        {booking.status === 'paid' && !booking.depositValidatedAt && booking.payoutStatus !== 'verse' && booking.date && booking.date <= aujourdhuiParis && (
                           <div className="mt-3 pt-3 border-t border-gray-50">
                             <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Valider le depot</p>
                             <p className="text-xs text-gray-500 mb-2">Demandez au client le code a 6 chiffres affiche dans son espace client.</p>
@@ -574,6 +574,11 @@ authorized:        { label: 'Paiement autorisé', color: 'text-violet-700', bg: 
                         {booking.status === 'paid' && booking.depositValidatedAt && (
                           <div className="mt-3 rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2.5">
                             <p className="text-xs font-semibold text-emerald-700">Depot valide</p>
+                          </div>
+                        )}
+                        {booking.status === 'paid' && !booking.depositValidatedAt && booking.payoutStatus === 'verse' && (
+                          <div className="mt-3 rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2.5">
+                            <p className="text-xs font-semibold text-emerald-700">Versement effectue (sans code, 7 jours apres la date)</p>
                           </div>
                         )}
                       </div>
