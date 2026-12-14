@@ -18,6 +18,7 @@ export async function GET() {
       // Coordonnées privées : jamais exposées publiquement (visibles seulement après réservation)
       delete data.email
       delete data.telephone
+      delete data.stripeAccountId
       return {
         id: doc.id,
         ...data,
