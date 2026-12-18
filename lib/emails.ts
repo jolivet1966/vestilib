@@ -463,3 +463,138 @@ export async function sendAlerteCaptureEchec(params: {
     `,
   })
 }
+
+// ─── Signalements : hote absent (client) / client absent (hote) ─────
+function esc(t: string) {
+  return t.replace(/[<>&]/g, c => (c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&amp;'))
+}
+function dateLongue(date?: string | null) {
+  return date ? new Date(date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : null
+}
+function ligneTab(label: string, valeur: string) {
+  return `<tr><td style="padding:8px 0;color:#666;border-bottom:1px solid #f0f0f0;">${label}</td><td style="padding:8px 0;text-align:right;border-bottom:1px solid #f0f0f0;">${valeur}</td></tr>`
+}
+
+// Alerte a VESTILIB (contact@vestilib.fr)
+export async function sendAlerteSignalement(params: {
+  type: 'hote_absent' | 'client_absent'
+  bookingId: string
+  bookingCode?: string | null
+  date?: string | null
+  creneau?: string | null
+  totalAmount?: number | null
+  customerEmail?: string | null
+  hostNom?: string | null
+  depositValidated?: boolean
+}) {
+  const hoteAbsent = params.type === 'hote_absent'
+  const dateStr = dateLongue(params.date)
+  await resend.emails.send({
+    from: FROM,
+    to: 'contact@vestilib.fr',
+    subject: `[SIGNALEMENT] ${hoteAbsent ? 'Hote absent' : 'Client absent'} — ${params.bookingCode ?? params.bookingId}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 16px;background:#f9f9f9;">
+        <div style="background:#B45309;border-radius:16px;padding:24px;text-align:center;margin-bottom:24px;">
+          <h1 style="color:white;font-size:20px;margin:0;">${hoteAbsent ? 'Signalement du client : hote absent' : 'Declaration de l hote : client absent'}</h1>
+        </div>
+        <div style="background:white;border-radius:16px;padding:24px;margin-bottom:16px;">
+          <p style="color:#333;font-size:14px;line-height:1.6;margin:0 0 16px;">
+            ${hoteAbsent
+              ? 'Le client indique que l hote etait absent. <b>Le versement a l hote est gele</b> : le cron ne versera rien tant que vous n avez pas tranche.'
+              : 'L hote declare que le client ne s est pas presente. Le versement n est pas gele : l hote sera paye 7 jours apres la date de la prestation, sauf contestation du client.'}
+          </p>
+          <table style="width:100%;border-collapse:collapse;font-size:14px;">
+            ${ligneTab('Code', `<b style="font-family:monospace;">${esc(params.bookingCode ?? '—')}</b>`)}
+            ${dateStr ? ligneTab('Date', esc(dateStr)) : ''}
+            ${params.creneau ? ligneTab('Creneau', esc(params.creneau)) : ''}
+            ${params.totalAmount != null ? ligneTab('Montant', `${params.totalAmount} EUR`) : ''}
+            ${params.customerEmail ? ligneTab('Client', esc(params.customerEmail)) : ''}
+            ${params.hostNom ? ligneTab('Hote', esc(params.hostNom)) : ''}
+            ${ligneTab('Code de depot saisi', params.depositValidated ? 'Oui' : 'Non')}
+            ${ligneTab('Reservation', `<span style="font-family:monospace;font-size:12px;">${esc(params.bookingId)}</span>`)}
+          </table>
+          ${hoteAbsent ? `
+          <div style="background:#FFFBEB;border-radius:12px;padding:16px;margin-top:16px;">
+            <p style="font-weight:600;color:#B45309;margin:0 0 6px;font-size:13px;">Que faire</p>
+            <p style="color:#333;margin:0;font-size:13px;line-height:1.6;">
+              1. Contactez le client et l hote.<br/>
+              2. Pour rembourser le client : ouvrez le paiement dans Stripe et cliquez sur Rembourser. Laissez le versement a « gele ».<br/>
+              3. Pour payer quand meme l hote : dans Firestore, remettez payoutStatus a « retenu » ; le versement aura lieu 7 jours apres la date de la prestation.
+            </p>
+          </div>` : ''}
+        </div>
+        <p style="color:#999;font-size:12px;text-align:center;">VESTILIB · Alerte automatique</p>
+      </div>
+    `,
+  })
+}
+
+// Information a l'hote : le client a signale un probleme (versement suspendu)
+export async function sendSignalementAHote(params: {
+  to: string; hostPrenom?: string | null; bookingCode?: string | null
+  date?: string | null; creneau?: string | null
+}) {
+  const dateStr = dateLongue(params.date)
+  await resend.emails.send({
+    from: FROM, to: params.to,
+    subject: `Signalement sur votre reservation — ${params.bookingCode ?? ''}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 16px;background:#f9f9f9;">
+        <div style="border:1px solid #27275733;border-radius:16px;padding:24px;text-align:center;margin-bottom:24px;">
+          <p style="color:#272757;font-size:18px;font-weight:500;letter-spacing:2px;margin:0 0 6px;">VESTILIB</p>
+          <p style="color:#999;margin:0;font-size:13px;">Signalement sur une reservation</p>
+        </div>
+        <div style="background:white;border-radius:16px;padding:24px;margin-bottom:16px;">
+          <h2 style="color:#272757;font-size:18px;margin:0 0 16px;">Bonjour ${esc(params.hostPrenom ?? '')},</h2>
+          <p style="color:#666;font-size:14px;line-height:1.6;margin:0 0 16px;">
+            Le client de la reservation <b style="font-family:monospace;">${esc(params.bookingCode ?? '')}</b>${dateStr ? ` du ${esc(dateStr)}` : ''}${params.creneau ? ` (${esc(params.creneau)})` : ''}
+            indique que vous n etiez pas present au depot.
+          </p>
+          <p style="color:#666;font-size:14px;line-height:1.6;margin:0 0 16px;">
+            Par precaution, le versement de cette reservation est suspendu. VESTILIB va examiner la situation et vous contactera.
+            Si vous avez des elements a nous communiquer, ecrivez-nous a contact@vestilib.fr.
+          </p>
+        </div>
+        <p style="color:#999;font-size:12px;text-align:center;">VESTILIB · Pose. Profite. Reviens.</p>
+      </div>
+    `,
+  })
+}
+
+// Information au client : l'hote declare son absence (il peut contester)
+export async function sendClientAbsentAuClient(params: {
+  to: string; bookingCode?: string | null; date?: string | null; creneau?: string | null
+  hostNom?: string | null; limiteStr: string
+}) {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://vestilib.fr'
+  const dateStr = dateLongue(params.date)
+  await resend.emails.send({
+    from: FROM, to: params.to,
+    subject: `Absence declaree sur votre reservation — ${params.bookingCode ?? ''}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 16px;background:#f9f9f9;">
+        <div style="border:1px solid #27275733;border-radius:16px;padding:24px;text-align:center;margin-bottom:24px;">
+          <p style="color:#272757;font-size:18px;font-weight:500;letter-spacing:2px;margin:0 0 6px;">VESTILIB</p>
+          <p style="color:#999;margin:0;font-size:13px;">Absence declaree</p>
+        </div>
+        <div style="background:white;border-radius:16px;padding:24px;margin-bottom:16px;">
+          <h2 style="color:#272757;font-size:18px;margin:0 0 16px;">Votre absence a ete declaree</h2>
+          <p style="color:#666;font-size:14px;line-height:1.6;margin:0 0 16px;">
+            L hote${params.hostNom ? ` ${esc(params.hostNom)}` : ''} declare que vous ne vous etes pas presente pour la reservation
+            <b style="font-family:monospace;">${esc(params.bookingCode ?? '')}</b>${dateStr ? ` du ${esc(dateStr)}` : ''}${params.creneau ? ` (${esc(params.creneau)})` : ''}.
+          </p>
+          <p style="color:#666;font-size:14px;line-height:1.6;margin:0 0 20px;">
+            Cette reservation ne pouvait plus etre annulee a moins de 48 heures de la prestation : le paiement est maintenu.
+            Si cette declaration est inexacte, vous pouvez le signaler depuis votre espace client jusqu au <b>${esc(params.limiteStr)}</b>.
+            Sans signalement de votre part, l hote sera paye a cette date.
+          </p>
+          <div style="text-align:center;">
+            <a href="${appUrl}/profil#client" style="display:inline-block;background:#272757;color:#F5C84A;text-decoration:none;font-weight:600;font-size:14px;padding:12px 24px;border-radius:12px;">Ouvrir mon espace client</a>
+          </div>
+        </div>
+        <p style="color:#999;font-size:12px;text-align:center;">VESTILIB · Pose. Profite. Reviens.</p>
+      </div>
+    `,
+  })
+}

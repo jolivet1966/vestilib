@@ -45,6 +45,7 @@ export default function ProfilPage() {
   const [enAttenteCode, setEnAttenteCode] = useState(0)
   const [mesResas, setMesResas] = useState<ResaWithHost[]>([])
   const [codesDepot, setCodesDepot] = useState<Record<string, string>>({})
+  const [signalementEnCours, setSignalementEnCours] = useState<string | null>(null)
   const [resasHote, setResasHote] = useState<ResaWithHost[]>([])
   const [resasArchivees, setResasArchivees] = useState<Set<string>>(new Set())
   const [showArchivees, setShowArchivees] = useState(false)
@@ -165,7 +166,7 @@ export default function ProfilPage() {
           // Encaisse par VESTILIB, verse apres validation du depot ou 7 jours apres la date du depot
           setEnAttenteCode(
             bookSnap.docs
-              .filter(d => d.data().status === 'paid' && d.data().fondsRetenus && d.data().payoutStatus === 'retenu')
+              .filter(d => d.data().status === 'paid' && d.data().fondsRetenus && (d.data().payoutStatus === 'retenu' || d.data().payoutStatus === 'gele'))
               .reduce((s, d) => s + (d.data().hostEarns ?? 0), 0)
           )
           setResasHote(
@@ -262,6 +263,25 @@ export default function ProfilPage() {
     alert(`Erreur : ${e.message}`)
   }
 }
+  const signalerHoteAbsent = async (bookingId: string) => {
+    if (!window.confirm("Confirmer que l'hote etait absent ? Le versement a l'hote sera suspendu et VESTILIB examinera la situation.")) return
+    setSignalementEnCours(bookingId)
+    try {
+      const idToken = await auth.currentUser?.getIdToken()
+      const res = await fetch('/api/report-booking', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+        body: JSON.stringify({ bookingId, type: 'hote_absent' }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Erreur')
+      setMesResas(prev => prev.map(r => r.id === bookingId ? { ...r, payoutStatus: 'gele' } : r))
+      alert('Signalement enregistre. VESTILIB examine la situation et vous contactera.')
+    } catch (e: any) {
+      alert(`Erreur : ${e.message}`)
+    } finally { setSignalementEnCours(null) }
+  }
+
   const deconnecter = async () => { await signOut(auth); router.push('/') }
 
   const supprimerCompte = async () => {
@@ -338,6 +358,41 @@ export default function ProfilPage() {
     )
   }
 
+  const renderSignalementClient = (r: ResaWithHost) => {
+    if (r.status !== 'paid' || r.payoutStatus === 'verse') return null
+    if (r.payoutStatus === 'gele') {
+      return (
+        <div className="mt-3 rounded-xl bg-amber-50 border border-amber-100 px-3 py-2.5">
+          <p className="text-xs font-semibold text-amber-700">Signalement en cours d'examen par VESTILIB</p>
+        </div>
+      )
+    }
+    const jour = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+    const peutSignaler = !r.depositValidatedAt && r.payoutStatus === 'retenu' && !!r.date && r.date <= jour
+    if (!peutSignaler && !r.clientAbsentAt) return null
+    return (
+      <div className="mt-3 space-y-2">
+        {r.clientAbsentAt && (
+          <div className="rounded-xl bg-amber-50 border border-amber-100 px-3 py-2.5">
+            <p className="text-xs font-semibold text-amber-700">L'hote declare que vous ne vous etes pas presente</p>
+            <p className="text-[11px] text-amber-700 mt-0.5">Si c'est inexact, signalez que l'hote etait absent avant le versement.</p>
+          </div>
+        )}
+        {peutSignaler && (
+          <>
+            <button onClick={() => signalerHoteAbsent(r.id)} disabled={signalementEnCours === r.id}
+              className="w-full border border-red-200 text-red-600 font-semibold text-xs py-2.5 rounded-xl hover:bg-red-50 active:scale-95 transition-all disabled:opacity-50">
+              {signalementEnCours === r.id ? 'Envoi...' : "Signaler : l'hote etait absent"}
+            </button>
+            <p className="text-[11px] text-gray-400 text-center">
+              Autre probleme ? <Link href="/contact" className="underline">Contactez VESTILIB</Link>
+            </p>
+          </>
+        )}
+      </div>
+    )
+  }
+
   const hoteEnCours = resasHote.filter(r => r.status !== 'paid')
   const hoteConfirmees = resasHote.filter(r => r.status === 'paid')
 
@@ -384,6 +439,12 @@ export default function ProfilPage() {
           )}
           {r.status === 'paid' && !r.depositValidatedAt && r.payoutStatus === 'verse' && (
             <p className="text-[11px] font-semibold text-emerald-600 mt-2">Versement effectue (sans code, 7 jours apres la date)</p>
+          )}
+          {r.status === 'paid' && r.payoutStatus === 'gele' && (
+            <p className="text-[11px] font-semibold text-amber-600 mt-2">Signalement du client : versement suspendu, VESTILIB vous contactera.</p>
+          )}
+          {r.status === 'paid' && r.clientAbsentAt && (
+            <p className="text-[11px] font-semibold text-gray-500 mt-2">Absence du client declaree</p>
           )}
           {r.status === 'paid' && !r.depositValidatedAt && r.fondsRetenus && r.payoutStatus === 'retenu' && (
             <p className="text-[11px] text-gray-400 mt-2">Versement apres validation du code, ou 7 jours apres la date.</p>
@@ -676,6 +737,7 @@ export default function ProfilPage() {
                           </div>
                         )}
                         {renderCodeDepot(r)}
+                        {renderSignalementClient(r)}
                       </div>
                     </div>
                   ))}

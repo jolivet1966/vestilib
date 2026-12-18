@@ -11,7 +11,7 @@ interface Booking {
   id: string; bookingCode: string; totalAmount: number
   hostEarns: number; status: string; customerEmail?: string
   date?: string; creneau?: string; createdAt: any; depositValidatedAt?: any
-  fondsRetenus?: boolean; payoutStatus?: string
+  fondsRetenus?: boolean; payoutStatus?: string; clientAbsentAt?: any
 }
 interface HostData {
   prenom: string; nom: string; ville: string
@@ -106,6 +106,7 @@ export default function HostDashboardPage() {
   const [codeSaisi,      setCodeSaisi]      = useState<Record<string, string>>({})
   const [depotMsg,       setDepotMsg]       = useState<Record<string, string>>({})
   const [validatingId,   setValidatingId]   = useState<string | null>(null)
+  const [clientAbsentEnCours, setClientAbsentEnCours] = useState<string | null>(null)
 
   // Archivage local
   const [bookingsArchives, setBookingsArchives] = useState<Set<string>>(new Set())
@@ -290,6 +291,22 @@ const repondreReservation = async (bookingId: string, action: 'accept' | 'refuse
     finally { setResponding(false) }
   }
 
+  const declarerClientAbsent = async (bookingId: string) => {
+    if (!window.confirm("Confirmer que le client ne s'est pas presente ? Cette declaration est datee et ne peut pas etre modifiee. Le client en sera informe.")) return
+    setClientAbsentEnCours(bookingId)
+    try {
+      const idTokenAbsent = await auth.currentUser?.getIdToken()
+      const res = await fetch('/api/report-booking', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idTokenAbsent}` },
+        body: JSON.stringify({ bookingId, type: 'client_absent' }),
+      })
+      const data = await res.json()
+      if (!res.ok) { alert(data.error ?? 'Erreur'); return }
+      setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, clientAbsentAt: new Date().toISOString() } : b))
+    } catch { alert('Erreur reseau.') }
+    finally { setClientAbsentEnCours(null) }
+  }
+
   const validerDepot = async (bookingId: string) => {
     const code = (codeSaisi[bookingId] ?? '').trim()
     if (!/^\d{6}$/.test(code)) {
@@ -324,7 +341,7 @@ const repondreReservation = async (bookingId: string, action: 'accept' | 'refuse
   // Gains reellement verses (anciennes reservations : versees automatiquement par Stripe)
   const totalGagne  = bookings.filter(b => b.status === 'paid' && (!b.fondsRetenus || b.payoutStatus === 'verse')).reduce((s, b) => s + (b.hostEarns ?? 0), 0)
   // Encaisse par VESTILIB, verse apres validation du depot (code) ou 7 jours apres la date du depot
-  const enAttenteCode = bookings.filter(b => b.status === 'paid' && b.fondsRetenus && b.payoutStatus === 'retenu').reduce((s, b) => s + (b.hostEarns ?? 0), 0)
+  const enAttenteCode = bookings.filter(b => b.status === 'paid' && b.fondsRetenus && (b.payoutStatus === 'retenu' || b.payoutStatus === 'gele')).reduce((s, b) => s + (b.hostEarns ?? 0), 0)
   const nbPayees    = bookings.filter(b => b.status === 'paid').length
   const nbEnAttente = bookings.filter(b => b.status === 'awaiting_approval').length
   const aujourdhuiParis = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
@@ -569,6 +586,17 @@ authorized:        { label: 'Paiement autorisé', color: 'text-violet-700', bg: 
                               </button>
                             </div>
                             {depotMsg[booking.id] && <p className="text-xs text-red-600 font-medium mt-2">{depotMsg[booking.id]}</p>}
+                            {booking.payoutStatus === 'gele' && (
+                              <p className="text-xs font-semibold text-amber-600 mt-3">Signalement du client : versement suspendu, VESTILIB vous contactera.</p>
+                            )}
+                            {booking.clientAbsentAt ? (
+                              <p className="text-xs font-semibold text-gray-500 mt-3">Absence du client declaree</p>
+                            ) : (
+                              <button onClick={() => declarerClientAbsent(booking.id)} disabled={clientAbsentEnCours === booking.id}
+                                className="mt-3 w-full border border-gray-200 text-gray-600 font-semibold text-xs py-2.5 rounded-xl hover:bg-gray-50 disabled:opacity-50 transition-colors">
+                                {clientAbsentEnCours === booking.id ? 'Envoi...' : "Le client ne s'est pas presente"}
+                              </button>
+                            )}
                           </div>
                         )}
                         {booking.status === 'paid' && booking.depositValidatedAt && (
