@@ -13,7 +13,10 @@ export async function releaseHostPayout(bookingId: string): Promise<{ ok: boolea
 
   // Les anciennes reservations ont ete versees automatiquement par Stripe : on n'y touche pas
   if (!b.fondsRetenus) return { ok: false, reason: 'ancien circuit (deja verse par Stripe)' }
-  if (b.payoutStatus !== 'retenu') return { ok: false, reason: `versement deja traite (${b.payoutStatus})` }
+  // Un signalement gele le versement, mais le code de depot saisi par l'hote prouve que les deux
+  // parties etaient presentes (le code n'est connu que du client) : le litige tombe et le versement est libere.
+  const geleMaisCodeSaisi = b.payoutStatus === 'gele' && !!b.depositValidatedAt
+  if (b.payoutStatus !== 'retenu' && !geleMaisCodeSaisi) return { ok: false, reason: `versement deja traite (${b.payoutStatus})` }
   if (b.status !== 'paid') return { ok: false, reason: 'paiement non encaisse' }
 
   // Identifiant du paiement encaisse (si absent, on le retrouve via le PaymentIntent)
@@ -49,6 +52,7 @@ export async function releaseHostPayout(bookingId: string): Promise<{ ok: boolea
     stripeTransferId: transfer.id,
     stripeChargeId:   chargeId,
     payoutAt:         new Date(),
+    ...(geleMaisCodeSaisi ? { signalementResoluPar: 'code_depot' } : {}),
   })
   return { ok: true }
 }
