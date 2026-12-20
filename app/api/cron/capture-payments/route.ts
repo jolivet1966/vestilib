@@ -126,7 +126,7 @@ export async function GET(req: NextRequest) {
             if (premiereAlerte) {
               const hostDocAlerte = await adminDb.collection('hosts').doc(booking.hostId).get()
               const hostAlerte = hostDocAlerte.data()
-              const { sendAlerteCaptureEchec } = await import('@/lib/emails')
+              const { sendAlerteCaptureEchec, sendEchecPaiementClient, sendEchecPaiementHote } = await import('@/lib/emails')
               await sendAlerteCaptureEchec({
                 bookingId:     doc.id,
                 bookingCode:   booking.bookingCode ?? null,
@@ -137,6 +137,33 @@ export async function GET(req: NextRequest) {
                 hostNom:       hostAlerte ? `${hostAlerte.prenom} ${hostAlerte.nom}` : null,
                 erreur:        String(err.message ?? 'erreur inconnue'),
               })
+              // Prevenir aussi le client et l'hote (une seule fois). Un echec d'envoi ici ne bloque rien.
+              try {
+                if (booking.customerEmail) {
+                  await sendEchecPaiementClient({
+                    to:          booking.customerEmail,
+                    bookingCode: booking.bookingCode ?? null,
+                    date:        booking.date ?? null,
+                    creneau:     booking.creneau ?? null,
+                  })
+                }
+              } catch (clientErr: any) {
+                console.error(`[cron] Erreur email client ${doc.id}:`, clientErr.message)
+              }
+              try {
+                const hostPrivateAlerte = (await adminDb.collection('hosts').doc(booking.hostId).collection('private').doc('contact').get()).data() ?? {}
+                if (hostPrivateAlerte.email) {
+                  await sendEchecPaiementHote({
+                    to:          hostPrivateAlerte.email,
+                    hostPrenom:  hostAlerte?.prenom ?? null,
+                    bookingCode: booking.bookingCode ?? null,
+                    date:        booking.date ?? null,
+                    creneau:     booking.creneau ?? null,
+                  })
+                }
+              } catch (hoteErr: any) {
+                console.error(`[cron] Erreur email hote ${doc.id}:`, hoteErr.message)
+              }
               // Marque l'alerte comme envoyee seulement apres l'envoi : si l'email echoue, il est retente
               await doc.ref.update({ captureFailedAt: new Date() })
             }

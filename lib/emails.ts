@@ -598,3 +598,67 @@ export async function sendClientAbsentAuClient(params: {
     `,
   })
 }
+
+// ─── Echec d'encaissement : information au client et a l'hote ───────
+export async function sendEchecPaiementClient(params: {
+  to: string; bookingCode?: string | null; date?: string | null; creneau?: string | null
+}) {
+  const dateStr = dateLongue(params.date)
+  await resend.emails.send({
+    from: FROM, to: params.to,
+    subject: `Paiement a finaliser — reservation ${params.bookingCode ?? ''}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 16px;background:#f9f9f9;">
+        <div style="border:1px solid #27275733;border-radius:16px;padding:24px;text-align:center;margin-bottom:24px;">
+          <p style="color:#272757;font-size:18px;font-weight:500;letter-spacing:2px;margin:0 0 6px;">VESTILIB</p>
+          <p style="color:#999;margin:0;font-size:13px;">Paiement a finaliser</p>
+        </div>
+        <div style="background:white;border-radius:16px;padding:24px;margin-bottom:16px;">
+          <h2 style="color:#272757;font-size:18px;margin:0 0 16px;">Nous n avons pas pu finaliser votre paiement</h2>
+          <p style="color:#666;font-size:14px;line-height:1.6;margin:0 0 16px;">
+            Le paiement de la reservation <b style="font-family:monospace;">${esc(params.bookingCode ?? '')}</b>${dateStr ? ` du ${esc(dateStr)}` : ''}${params.creneau ? ` (${esc(params.creneau)})` : ''}
+            n a pas pu etre finalise, par exemple parce que votre carte a ete refusee ou que l autorisation a expire.
+          </p>
+          <p style="color:#666;font-size:14px;line-height:1.6;margin:0 0 16px;">
+            Pour conserver votre reservation, contactez-nous des que possible a <b>contact@vestilib.fr</b>.
+            Sans regularisation avant la prestation, la reservation pourra etre annulee.
+          </p>
+          <p style="color:#999;font-size:13px;line-height:1.6;margin:0;">
+            Si vous constatez un debit sur votre compte pour cette reservation, merci de nous le signaler.
+          </p>
+        </div>
+        <p style="color:#999;font-size:12px;text-align:center;">VESTILIB · Pose. Profite. Reviens.</p>
+      </div>
+    `,
+  })
+}
+
+export async function sendEchecPaiementHote(params: {
+  to: string; hostPrenom?: string | null; bookingCode?: string | null; date?: string | null; creneau?: string | null
+}) {
+  const dateStr = dateLongue(params.date)
+  await resend.emails.send({
+    from: FROM, to: params.to,
+    subject: `Reservation a confirmer — ${params.bookingCode ?? ''}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 16px;background:#f9f9f9;">
+        <div style="border:1px solid #27275733;border-radius:16px;padding:24px;text-align:center;margin-bottom:24px;">
+          <p style="color:#272757;font-size:18px;font-weight:500;letter-spacing:2px;margin:0 0 6px;">VESTILIB</p>
+          <p style="color:#999;margin:0;font-size:13px;">Reservation a confirmer</p>
+        </div>
+        <div style="background:white;border-radius:16px;padding:24px;margin-bottom:16px;">
+          <h2 style="color:#272757;font-size:18px;margin:0 0 16px;">Bonjour ${esc(params.hostPrenom ?? '')},</h2>
+          <p style="color:#666;font-size:14px;line-height:1.6;margin:0 0 16px;">
+            Le paiement de la reservation <b style="font-family:monospace;">${esc(params.bookingCode ?? '')}</b>${dateStr ? ` du ${esc(dateStr)}` : ''}${params.creneau ? ` (${esc(params.creneau)})` : ''}
+            n a pas pu etre encaisse.
+          </p>
+          <p style="color:#666;font-size:14px;line-height:1.6;margin:0;">
+            Par precaution, ne considerez pas cette reservation comme confirmee tant que VESTILIB ne vous a pas contacte.
+            Le client a ete prevenu et nous revenons vers vous rapidement.
+          </p>
+        </div>
+        <p style="color:#999;font-size:12px;text-align:center;">VESTILIB · Pose. Profite. Reviens.</p>
+      </div>
+    `,
+  })
+}
