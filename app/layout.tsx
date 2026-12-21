@@ -17,10 +17,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&display=swap" rel="stylesheet" />
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#0013FF" />
+        <meta name="theme-color" content="#073590" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
       </head>
-      <body className="bg-[#0013FF] min-h-screen font-sans antialiased">
+      <body className="bg-[#073590] min-h-screen font-sans antialiased">
         <InstallBanner />
         {children}
         <PushInit />

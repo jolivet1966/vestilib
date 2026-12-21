@@ -1,7 +1,7 @@
 export default function MentionsLegalesPage() {
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
-      <div className="bg-[#0013FF] px-4 pt-10 pb-6">
+      <div className="bg-[#073590] px-4 pt-10 pb-6">
         <div className="max-w-lg md:max-w-2xl mx-auto">
           <p className="text-[#F5C84A] text-xs font-semibold uppercase tracking-wider mb-1">Vestilib</p>
           <h1 className="text-white text-2xl font-black">Mentions Legales</h1>
@@ -59,7 +59,7 @@ export default function MentionsLegalesPage() {
 function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-      <h2 className="text-sm font-bold text-[#0013FF] mb-3">{titre}</h2>
+      <h2 className="text-sm font-bold text-[#073590] mb-3">{titre}</h2>
       <div className="text-xs text-gray-600 leading-relaxed">{children}</div>
     </div>
   )
