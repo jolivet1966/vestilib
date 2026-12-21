@@ -345,6 +345,13 @@ const repondreReservation = async (bookingId: string, action: 'accept' | 'refuse
   const nbPayees    = bookings.filter(b => b.status === 'paid').length
   const nbEnAttente = bookings.filter(b => b.status === 'awaiting_approval').length
   const aujourdhuiParis = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+  // Declaration « client absent » possible seulement le jour de la prestation et le lendemain
+  const delaiAbsenceDepasse = (date?: string) => {
+    if (!date) return true
+    const dernierJour = new Date(date + 'T00:00:00Z')
+    dernierJour.setUTCDate(dernierJour.getUTCDate() + 1)
+    return aujourdhuiParis > dernierJour.toISOString().slice(0, 10)
+  }
 
   const bookingsVisibles  = bookings.filter(b => !bookingsSupprime.has(b.id) && !bookingsArchives.has(b.id) && b.status !== 'cancelled')
   const bookingsArchivees = bookings.filter(b => !bookingsSupprime.has(b.id) && bookingsArchives.has(b.id))
@@ -591,7 +598,7 @@ authorized:        { label: 'Paiement autorisé', color: 'text-violet-700', bg: 
                             )}
                             {booking.clientAbsentAt ? (
                               <p className="text-xs font-semibold text-gray-500 mt-3">Absence du client declaree</p>
-                            ) : (
+                            ) : delaiAbsenceDepasse(booking.date) ? null : (
                               <button onClick={() => declarerClientAbsent(booking.id)} disabled={clientAbsentEnCours === booking.id}
                                 className="mt-3 w-full border border-gray-200 text-gray-600 font-semibold text-xs py-2.5 rounded-xl hover:bg-gray-50 disabled:opacity-50 transition-colors">
                                 {clientAbsentEnCours === booking.id ? 'Envoi...' : "Le client ne s'est pas presente"}
