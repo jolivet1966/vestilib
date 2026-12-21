@@ -61,15 +61,15 @@ export default function AdminPage() {
   return (
     <main className="min-h-screen bg-white">
     <div className="max-w-2xl mx-auto p-4">
-      <h1 className="text-xl font-bold text-[#272757] mb-1">Signalements a arbitrer</h1>
+      <h1 className="text-xl font-bold text-[#0013FF] mb-1">Signalements a arbitrer</h1>
       <p className="text-sm text-gray-500 mb-4">Reservations dont le versement est gele.</p>
-      {message && <p className="text-sm font-semibold text-[#272757] mb-4">{message}</p>}
+      {message && <p className="text-sm font-semibold text-[#0013FF] mb-4">{message}</p>}
       {items.length === 0 && <p className="text-sm text-gray-500">Aucun signalement en attente.</p>}
 
       <div className="space-y-3">
         {items.map(i => (
           <div key={i.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-4">
-            <p className="font-mono font-bold text-[#272757]">{i.bookingCode}</p>
+            <p className="font-mono font-bold text-[#0013FF]">{i.bookingCode}</p>
             <p className="text-sm text-gray-600 mt-1">Date : {i.date} {i.creneau ? `(${i.creneau})` : ''}</p>
             <p className="text-sm text-gray-600">Client : {i.customerEmail}</p>
             <p className="text-sm text-gray-600">Hote : {i.hostNom}</p>
@@ -84,7 +84,7 @@ export default function AdminPage() {
                 Rembourser le client
               </button>
               <button onClick={() => arbitrer(i.id, 'verser')} disabled={enCours === i.id}
-                className="flex-1 bg-[#272757] text-[#F5C84A] text-sm font-bold py-2.5 rounded-xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors">
+                className="flex-1 bg-[#0013FF] text-[#F5C84A] text-sm font-bold py-2.5 rounded-xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors">
                 Verser a l'hote
               </button>
             </div>

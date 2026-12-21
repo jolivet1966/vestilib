@@ -312,7 +312,7 @@ export default function ProfilPage() {
   if (loading) return (
     <div className="min-h-screen bg-[#F8F9FC] flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
-        <div className="w-10 h-10 border-4 border-[#272757] border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-[#0013FF] border-t-transparent rounded-full animate-spin" />
         <p className="text-sm text-gray-400">Chargement du profil...</p>
       </div>
     </div>
@@ -348,9 +348,9 @@ export default function ProfilPage() {
     const code = codesDepot[r.id]
     if (!code) return null
     return (
-      <div className="mt-3 rounded-xl bg-[#272757]/5 border border-[#272757]/10 px-3 py-3">
+      <div className="mt-3 rounded-xl bg-[#0013FF]/5 border border-[#0013FF]/10 px-3 py-3">
         <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Code de depot</p>
-        <p className="font-mono font-black text-2xl tracking-[0.3em] text-[#272757]">{code}</p>
+        <p className="font-mono font-black text-2xl tracking-[0.3em] text-[#0013FF]">{code}</p>
         <p className="text-[11px] text-gray-500 mt-1.5 leading-relaxed">
           A remettre a l'hote uniquement quand vous deposez vos affaires. Ne le donnez pas avant.
         </p>
@@ -410,7 +410,7 @@ export default function ProfilPage() {
         <div className="p-4">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div>
-              <p className="font-mono font-bold text-[#272757] text-base">{r.bookingCode}</p>
+              <p className="font-mono font-bold text-[#0013FF] text-base">{r.bookingCode}</p>
               {r.date && (
                 <p className="text-xs text-gray-500 mt-0.5">
                   {new Date(r.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
@@ -427,7 +427,7 @@ export default function ProfilPage() {
             <p className="text-sm font-bold text-gray-800">{Number(r.hostEarns ?? 0).toFixed(2)} EUR <span className="text-xs font-normal text-gray-400">pour vous</span></p>
             {peutGerer && (
               <button onClick={() => router.push('/host/dashboard#reservations')}
-                className="text-xs font-semibold text-[#272757] hover:underline">
+                className="text-xs font-semibold text-[#0013FF] hover:underline">
                 {peutValider ? 'Valider le depot' : 'Gerer'}
               </button>
             )}
@@ -459,7 +459,7 @@ export default function ProfilPage() {
       <div className="hidden md:block h-16" />
 
       {/* HEADER */}
-      <div className="bg-[#272757] relative overflow-hidden">
+      <div className="bg-[#0013FF] relative overflow-hidden">
         <div className="absolute inset-0 opacity-10"
           style={{ backgroundImage: 'radial-gradient(circle at 80% 20%, #F5C84A 0%, transparent 60%)' }} />
         <div className="relative px-4 pt-10 md:pt-5 pb-8 md:pb-4">
@@ -473,10 +473,10 @@ export default function ProfilPage() {
             <div className="flex items-center gap-4">
               <div className="relative flex-shrink-0">
                 <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#F5C84A] to-[#e6b22a] flex items-center justify-center shadow-lg">
-                  <span className="text-[#272757] text-2xl font-black">{initiales}</span>
+                  <span className="text-[#0013FF] text-2xl font-black">{initiales}</span>
                 </div>
                 {isHote && (
-                  <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-500 rounded-full flex items-center justify-center shadow-md border-2 border-[#272757]">
+                  <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-500 rounded-full flex items-center justify-center shadow-md border-2 border-[#0013FF]">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
                       <path d="M20 6L9 17l-5-5"/>
                     </svg>
@@ -534,7 +534,7 @@ export default function ProfilPage() {
                         Annuler
                       </button>
                       <button onClick={sauvegarderInfos} disabled={savingInfo}
-                        className="flex-1 bg-[#272757] text-[#F5C84A] font-bold py-2.5 rounded-xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors text-sm">
+                        className="flex-1 bg-[#0013FF] text-[#F5C84A] font-bold py-2.5 rounded-xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors text-sm">
                         {savingInfo ? 'Sauvegarde...' : 'Enregistrer'}
                       </button>
                     </div>
@@ -548,7 +548,7 @@ export default function ProfilPage() {
                     </div>
                     <div className="px-4 py-3 border-t border-gray-50">
                       <button onClick={() => setEditMode(true)}
-                        className="w-full text-center text-sm font-semibold text-[#272757] hover:text-[#0C2447] transition-colors py-1">
+                        className="w-full text-center text-sm font-semibold text-[#0013FF] hover:text-[#0C2447] transition-colors py-1">
                         Modifier mes informations
                       </button>
                     </div>
@@ -560,7 +560,7 @@ export default function ProfilPage() {
             {/* ESPACES : client / hote */}
             <div className="grid grid-cols-2 gap-3">
               <button onClick={() => setMenu(menu === 'client' ? null : 'client')}
-                className={`flex items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-bold text-left leading-tight text-[#F5C84A] bg-gradient-to-br from-[#272757] to-[#0C2447] shadow-md transition-all active:scale-95 ${
+                className={`flex items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-bold text-left leading-tight text-[#F5C84A] bg-gradient-to-br from-[#0013FF] to-[#0C2447] shadow-md transition-all active:scale-95 ${
                   menu === 'client' ? 'ring-2 ring-[#F5C84A] ring-offset-2 ring-offset-[#F8F9FC]' : ''
                 }`}>
                 <span className="w-7 h-7 bg-[#F5C84A]/20 rounded-lg flex-shrink-0 flex items-center justify-center">
@@ -573,7 +573,7 @@ export default function ProfilPage() {
               </button>
               {isHote ? (
                 <button onClick={() => setMenu(menu === 'hote' ? null : 'hote')}
-                  className={`flex items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-bold text-left leading-tight text-[#F5C84A] bg-gradient-to-br from-[#272757] to-[#0C2447] shadow-md transition-all active:scale-95 ${
+                  className={`flex items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-bold text-left leading-tight text-[#F5C84A] bg-gradient-to-br from-[#0013FF] to-[#0C2447] shadow-md transition-all active:scale-95 ${
                     menu === 'hote' ? 'ring-2 ring-[#F5C84A] ring-offset-2 ring-offset-[#F8F9FC]' : ''
                   }`}>
                   <span className="w-7 h-7 bg-[#F5C84A]/20 rounded-lg flex-shrink-0 flex items-center justify-center">
@@ -585,8 +585,8 @@ export default function ProfilPage() {
                 </button>
               ) : (
                 <Link href="/host/onboard"
-                  className="flex items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-bold text-left leading-tight text-[#272757] bg-[#F5C84A] shadow-md transition-all active:scale-95 hover:bg-[#e6b22a]">
-                  <span className="w-7 h-7 bg-[#272757]/10 rounded-lg flex-shrink-0 flex items-center justify-center">
+                  className="flex items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-bold text-left leading-tight text-[#0013FF] bg-[#F5C84A] shadow-md transition-all active:scale-95 hover:bg-[#e6b22a]">
+                  <span className="w-7 h-7 bg-[#0013FF]/10 rounded-lg flex-shrink-0 flex items-center justify-center">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
                     </svg>
@@ -617,7 +617,7 @@ export default function ProfilPage() {
                         <div className="p-4">
                           <div className="flex items-start justify-between gap-2 mb-3">
                             <div>
-                              <p className="font-mono font-bold text-[#272757] text-base">{r.bookingCode}</p>
+                              <p className="font-mono font-bold text-[#0013FF] text-base">{r.bookingCode}</p>
                               {r.date && (
                                 <p className="text-xs text-gray-500 mt-0.5">
                                   {new Date(r.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
@@ -634,7 +634,7 @@ export default function ProfilPage() {
                             <p className="text-sm font-bold text-gray-800">{r.totalAmount} EUR</p>
                             {r.status === 'accepted' && r.paymentUrl && (
                               <a href={r.paymentUrl}
-                                className="bg-[#272757] text-[#F5C84A] font-bold text-xs py-2 px-4 rounded-xl hover:bg-[#0C2447] active:scale-95 transition-all">
+                                className="bg-[#0013FF] text-[#F5C84A] font-bold text-xs py-2 px-4 rounded-xl hover:bg-[#0C2447] active:scale-95 transition-all">
                                Payer maintenant
               </a>
             )}
@@ -685,7 +685,7 @@ export default function ProfilPage() {
                       <div className="p-4">
                         <div className="flex items-start justify-between gap-2 mb-3">
                           <div>
-                            <p className="font-mono font-bold text-[#272757] text-base">{r.bookingCode}</p>
+                            <p className="font-mono font-bold text-[#0013FF] text-base">{r.bookingCode}</p>
                             {r.date && (
                               <p className="text-xs text-gray-500 mt-0.5">
                                 {new Date(r.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
@@ -706,8 +706,8 @@ export default function ProfilPage() {
                           </div>
                         </div>
                         {(r.hostEmail || r.hostTelephone) && (
-                          <div className="bg-[#272757]/5 rounded-xl p-3 border border-[#272757]/10">
-                            <p className="text-xs font-bold text-[#272757] mb-2 flex items-center gap-1.5">
+                          <div className="bg-[#0013FF]/5 rounded-xl p-3 border border-[#0013FF]/10">
+                            <p className="text-xs font-bold text-[#0013FF] mb-2 flex items-center gap-1.5">
                               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
                               </svg>
@@ -716,14 +716,14 @@ export default function ProfilPage() {
                             <div className="space-y-1.5">
                               {r.hostEmail && (
                                 <a href={`mailto:${r.hostEmail}`}
-                                  className="flex items-center gap-2 text-xs text-[#272757] font-medium hover:underline">
+                                  className="flex items-center gap-2 text-xs text-[#0013FF] font-medium hover:underline">
                                   <span className="w-6 h-6 bg-white rounded-lg flex items-center justify-center shadow-sm flex-shrink-0">✉️</span>
                                   {r.hostEmail}
                                 </a>
                               )}
                               {r.hostTelephone ? (
                                 <a href={`tel:${r.hostTelephone}`}
-                                  className="flex items-center gap-2 text-xs text-[#272757] font-medium hover:underline">
+                                  className="flex items-center gap-2 text-xs text-[#0013FF] font-medium hover:underline">
                                   <span className="w-6 h-6 bg-white rounded-lg flex items-center justify-center shadow-sm flex-shrink-0">📞</span>
                                   {r.hostTelephone}
                                 </a>
@@ -750,7 +750,7 @@ export default function ProfilPage() {
               <section ref={archivesRef}>
                 <div className="flex items-center justify-between px-1 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[#272757]/50">
+                    <span className="text-[#0013FF]/50">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/>
                         <line x1="10" y1="12" x2="14" y2="12"/>
@@ -759,7 +759,7 @@ export default function ProfilPage() {
                     <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Archives</p>
                   </div>
                   <button onClick={toggleArchivees}
-                    className="text-xs text-[#272757] font-semibold hover:underline flex items-center gap-1">
+                    className="text-xs text-[#0013FF] font-semibold hover:underline flex items-center gap-1">
                     {showArchivees ? 'Masquer' : `Voir (${resasPayeesArchivees.length})`}
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                       className={`transition-transform ${showArchivees ? 'rotate-180' : ''}`}>
@@ -801,7 +801,7 @@ export default function ProfilPage() {
                         <div className="flex items-center gap-1.5 flex-shrink-0 ml-3">
                           <button onClick={() => desarchiverResa(r.id)}
                             title="Restaurer"
-                            className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 hover:border-[#272757] hover:bg-blue-50 flex items-center justify-center transition-colors">
+                            className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 hover:border-[#0013FF] hover:bg-blue-50 flex items-center justify-center transition-colors">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2">
                               <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.76"/>
                             </svg>
@@ -834,7 +834,7 @@ export default function ProfilPage() {
                 <p className="text-sm font-semibold text-gray-700 mb-1">Aucune reservation</p>
                 <p className="text-xs text-gray-400 mb-4">Trouvez un hote pres de vous pour deposer vos bagages</p>
                 <Link href="/map"
-                  className="inline-flex items-center gap-2 bg-[#272757] text-[#F5C84A] font-semibold text-sm py-2.5 px-5 rounded-xl hover:bg-[#0C2447] transition-colors">
+                  className="inline-flex items-center gap-2 bg-[#0013FF] text-[#F5C84A] font-semibold text-sm py-2.5 px-5 rounded-xl hover:bg-[#0C2447] transition-colors">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
                   </svg>
@@ -855,7 +855,7 @@ export default function ProfilPage() {
                   <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
                 </svg>
               } label="Mes gains" />
-              <div className="bg-[#272757] rounded-2xl p-5 shadow-md overflow-hidden relative">
+              <div className="bg-[#0013FF] rounded-2xl p-5 shadow-md overflow-hidden relative">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-[#F5C84A]/10 rounded-full -translate-y-8 translate-x-8" />
                 <div className="grid grid-cols-3 gap-3 relative">
                   <div className="text-center">
@@ -907,7 +907,7 @@ export default function ProfilPage() {
                       {hoteConfirmees.slice(0, 5).map(renderResaHote)}
                       {hoteConfirmees.length > 5 && (
                         <button onClick={() => router.push('/host/dashboard#reservations')}
-                          className="w-full text-center text-xs font-semibold text-[#272757] hover:underline py-2">
+                          className="w-full text-center text-xs font-semibold text-[#0013FF] hover:underline py-2">
                           Voir les {hoteConfirmees.length - 5} autres reservations
                         </button>
                       )}
@@ -976,7 +976,7 @@ export default function ProfilPage() {
                         Annuler
                       </button>
                       <button onClick={sauvegarderTelephoneHote} disabled={savingTelHote}
-                        className="flex-1 bg-[#272757] text-[#F5C84A] font-bold py-2.5 rounded-xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors text-sm">
+                        className="flex-1 bg-[#0013FF] text-[#F5C84A] font-bold py-2.5 rounded-xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors text-sm">
                         {savingTelHote ? 'Sauvegarde...' : 'Enregistrer'}
                       </button>
                     </div>
@@ -987,7 +987,7 @@ export default function ProfilPage() {
                       valueColor={telephoneHote ? 'text-gray-800' : 'text-amber-600'} />
                     <div className="px-4 py-3 border-t border-gray-50">
                       <button onClick={() => setEditTelHote(true)}
-                        className="w-full text-center text-sm font-semibold text-[#272757] hover:text-[#0C2447] transition-colors py-1">
+                        className="w-full text-center text-sm font-semibold text-[#0013FF] hover:text-[#0C2447] transition-colors py-1">
                         {telephoneHote ? 'Modifier mon telephone' : 'Ajouter mon telephone'}
                       </button>
                     </div>
@@ -1017,7 +1017,7 @@ export default function ProfilPage() {
                   className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 bg-gray-100 rounded-xl flex items-center justify-center">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#272757" strokeWidth="2">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0013FF" strokeWidth="2">
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                       </svg>
                     </div>
@@ -1037,7 +1037,7 @@ export default function ProfilPage() {
                     <Field label="Nouveau mot de passe" value={newPwd} onChange={setNewPwd} type="password" />
                     {pwdMsg && <p className="text-sm text-center font-medium text-emerald-600">{pwdMsg}</p>}
                     <button onClick={changerMotDePasse} disabled={savingPwd || !oldPwd || !newPwd}
-                      className="w-full bg-[#272757] text-[#F5C84A] font-bold py-2.5 rounded-xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors text-sm">
+                      className="w-full bg-[#0013FF] text-[#F5C84A] font-bold py-2.5 rounded-xl hover:bg-[#0C2447] disabled:opacity-50 transition-colors text-sm">
                       {savingPwd ? 'Mise a jour...' : 'Changer le mot de passe'}
                     </button>
                   </div>
@@ -1094,7 +1094,7 @@ export default function ProfilPage() {
 function SectionTitle({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
     <div className="flex items-center gap-2 px-1 mb-2">
-      <span className="text-[#272757]/50">{icon}</span>
+      <span className="text-[#0013FF]/50">{icon}</span>
       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{label}</p>
     </div>
   )
@@ -1133,7 +1133,7 @@ function Field({ label, value, onChange, type = 'text' }: { label: string; value
     <div>
       <label className="text-xs font-medium text-gray-500 block mb-1.5">{label}</label>
       <input type={type} value={value} onChange={e => onChange(e.target.value)}
-        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#272757] focus:ring-1 focus:ring-[#272757]/20 transition-all" />
+        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0013FF] focus:ring-1 focus:ring-[#0013FF]/20 transition-all" />
     </div>
   )
 }
