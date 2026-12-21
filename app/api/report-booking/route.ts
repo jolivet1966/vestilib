@@ -99,6 +99,12 @@ export async function POST(req: NextRequest) {
     if (booking.clientAbsentAt) {
       return NextResponse.json({ error: 'Absence deja declaree.' }, { status: 409 })
     }
+    // Declaration possible seulement le jour de la prestation et le lendemain (date de Paris)
+    const dernierJour = new Date(booking.date + 'T00:00:00Z')
+    dernierJour.setUTCDate(dernierJour.getUTCDate() + 1)
+    if (aujourdhui > dernierJour.toISOString().slice(0, 10)) {
+      return NextResponse.json({ error: "Le delai pour declarer l'absence du client est depasse (24 h apres la prestation)." }, { status: 400 })
+    }
     if (booking.payoutStatus !== 'retenu' && booking.payoutStatus !== 'gele') {
       return NextResponse.json({ error: 'Cette reservation ne peut pas etre signalee.' }, { status: 409 })
     }
