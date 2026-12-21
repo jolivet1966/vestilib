@@ -54,12 +54,13 @@ export default function AdminPage() {
     finally { setEnCours(null) }
   }
 
-  if (etat === 'chargement') return <main className="p-6 text-gray-500">Chargement...</main>
-  if (etat === 'deconnecte') return <main className="p-6 text-gray-600">Connectez-vous avec votre compte administrateur.</main>
-  if (etat === 'interdit') return <main className="p-6 text-gray-600">Acces reserve.</main>
+  if (etat === 'chargement') return <main className="min-h-screen bg-white p-6 text-gray-600">Chargement...</main>
+  if (etat === 'deconnecte') return <main className="min-h-screen bg-white p-6 text-gray-700">Connectez-vous sur vestilib.fr avec votre compte administrateur, puis revenez sur cette page.</main>
+  if (etat === 'interdit') return <main className="min-h-screen bg-white p-6 text-gray-700">Acces reserve.</main>
 
   return (
-    <main className="max-w-2xl mx-auto p-4">
+    <main className="min-h-screen bg-white">
+    <div className="max-w-2xl mx-auto p-4">
       <h1 className="text-xl font-bold text-[#272757] mb-1">Signalements a arbitrer</h1>
       <p className="text-sm text-gray-500 mb-4">Reservations dont le versement est gele.</p>
       {message && <p className="text-sm font-semibold text-[#272757] mb-4">{message}</p>}
@@ -67,7 +68,7 @@ export default function AdminPage() {
 
       <div className="space-y-3">
         {items.map(i => (
-          <div key={i.id} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
+          <div key={i.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-4">
             <p className="font-mono font-bold text-[#272757]">{i.bookingCode}</p>
             <p className="text-sm text-gray-600 mt-1">Date : {i.date} {i.creneau ? `(${i.creneau})` : ''}</p>
             <p className="text-sm text-gray-600">Client : {i.customerEmail}</p>
@@ -90,6 +91,7 @@ export default function AdminPage() {
           </div>
         ))}
       </div>
+    </div>
     </main>
   )
 }
