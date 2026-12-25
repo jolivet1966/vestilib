@@ -4,52 +4,47 @@ export default function MentionsLegalesPage() {
       <div className="bg-[#073590] px-4 pt-10 pb-6">
         <div className="max-w-lg md:max-w-2xl mx-auto">
           <p className="text-[#F5C84A] text-xs font-semibold uppercase tracking-wider mb-1">Vestilib</p>
-          <h1 className="text-white text-2xl font-black">Mentions Legales</h1>
-          <p className="text-white/50 text-sm mt-1">En vigueur au [DATE]</p>
+          <h1 className="text-white text-2xl font-black">Mentions légales</h1>
+          <p className="text-white/50 text-sm mt-1">Version du 24 décembre 2026</p>
         </div>
       </div>
 
       <div className="max-w-lg md:max-w-2xl mx-auto px-4 md:px-8 py-6 md:py-10 space-y-6">
 
-        <Section titre="1. Editeur du site">
-          <p>Le site VESTILIB (vestilib.fr) est edite par :</p>
+        <Section titre="1. Éditeur du site">
+          <p>Le site VESTILIB (vestilib.fr) est édité par :</p>
           <p className="mt-2">
-            [NOM DE L'ENTREPRISE OU NOM/PRENOM SI AUTO-ENTREPRENEUR]<br/>
-            [FORME JURIDIQUE — ex: Auto-entrepreneur, EURL, SASU...]<br/>
-            Siege social : [ADRESSE COMPLETE]<br/>
-            SIRET : [NUMERO SIRET]<br/>
-            [Numero de TVA intracommunautaire si applicable]
+            Jean-Luc Jolivet<br/>
+            Entrepreneur dont l'activité est exercée dans le cadre de la couveuse d'entreprises ALTITUDE<br/>
+            Association déclarée ALTITUDE : 3 rue Pagesy, 34000 Montpellier<br/>
+            SIREN : 424 845 949
           </p>
         </Section>
 
         <Section titre="2. Directeur de la publication">
-          <p>[NOM PRENOM DU DIRIGEANT]</p>
+          <p>Jean-Luc Jolivet</p>
         </Section>
 
-        <Section titre="3. Hebergement">
-          <p>Le site est heberge par :</p>
+        <Section titre="3. Hébergement">
+          <p>Le site est hébergé par :</p>
           <p className="mt-2">
             Vercel Inc.<br/>
             340 S Lemon Ave #4133<br/>
-            Walnut, CA 91789, Etats-Unis<br/>
+            Walnut, CA 91789, États-Unis<br/>
             vercel.com
           </p>
         </Section>
 
         <Section titre="4. Contact">
-          <p>Pour toute question, vous pouvez nous contacter via la messagerie disponible sur la plateforme ou par email a l'adresse indiquee sur votre espace profil.</p>
+          <p>Pour toute question, vous pouvez nous contacter par email à l'adresse vestilib.contact@gmail.com ou via la messagerie disponible sur la plateforme.</p>
         </Section>
 
-        <Section titre="5. Propriete intellectuelle">
-          <p>L'ensemble des contenus presents sur la plateforme VESTILIB (logo, textes, design, code) sont proteges par le droit de la propriete intellectuelle. Toute reproduction sans autorisation est interdite.</p>
-        </Section>
-
-        <Section titre="6. Assurance responsabilite civile professionnelle">
-          <p>[A COMPLETER — reference de l'assurance RC Pro couvrant l'activite de mise en relation pour depot d'objets, si applicable]</p>
+        <Section titre="5. Propriété intellectuelle">
+          <p>L'ensemble des contenus présents sur la plateforme VESTILIB (logo, textes, design, code) sont protégés par le droit de la propriété intellectuelle. Toute reproduction sans autorisation est interdite.</p>
         </Section>
 
         <div className="text-center pt-4">
-          <p className="text-xs text-gray-400">© 2026 VESTILIB — Tous droits reserves</p>
+          <p className="text-xs text-gray-400">© 2026 VESTILIB — Tous droits réservés</p>
         </div>
       </div>
     </div>
